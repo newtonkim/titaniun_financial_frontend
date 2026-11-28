@@ -556,3 +556,10 @@ export interface LoanCollectionRow {
 }
 
 export type LoanCollectionSummary = Record<LoanCollectionView, { amount: Money; installments: number; loans: number }>
+
+/** What a loan import did: how many rows became loans, and why the rest were skipped. */
+export interface LoanImportResult {
+  imported: number
+  failed: number
+  failures: { row: number; errors: Record<string, string[]> }[]
+}

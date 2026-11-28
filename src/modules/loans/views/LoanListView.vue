@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import type { PageParams } from '@/core/api/resource'
 import { reactive, ref } from 'vue'
-import { Plus } from 'lucide-vue-next'
+import { Plus, Upload } from 'lucide-vue-next'
 import ResourceTable, { type Column } from '@/core/components/ResourceTable.vue'
 import StatusBadge from '@/core/components/StatusBadge.vue'
 import { Button } from '@/core/components/ui/button'
 import { formatDate, formatEnum, formatMoney } from '@/core/utils/format'
+import { useAuth } from '@/modules/auth/store'
 import { loansApi } from '../api'
+import LoanImportDrawer from '../components/LoanImportDrawer.vue'
 import { LOAN_STATUSES, type Loan, type LoanFilters } from '../types'
 
 const filters = reactive<LoanFilters>({ status: '' })
 const actionError = ref<string | null>(null)
 const busyLoanId = ref<number | null>(null)
+const importOpen = ref(false)
+const table = ref<{ load: (page: number) => Promise<void> } | null>(null)
+const { can } = useAuth()
 
 const columns: Column<Loan>[] = [
   { key: 'loan_number', label: 'Loan #', sortable: true },
@@ -48,8 +53,9 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
 </script>
 
 <template>
-  <ResourceTable title="Loans" description="Applications, approvals and the active loan book." :columns="columns" :filters="filters" :fetch="fetchPage">
+  <ResourceTable ref="table" title="Loans" description="Applications, approvals and the active loan book." :columns="columns" :filters="filters" :fetch="fetchPage">
     <template #actions>
+      <Button v-if="can('loans.disburse')" variant="outline" size="sm" @click="importOpen = true"><Upload /> Import loans</Button>
       <Button as-child size="sm"><RouterLink :to="{ name: 'loans.create' }"><Plus /> New loan</RouterLink></Button>
     </template>
     <template #messages>
@@ -74,4 +80,5 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
       <Button v-else-if="!row.uses_workflow && row.status === 'approved'" variant="outline" size="xs" :disabled="busyLoanId === row.id" @click="run(row, disburse, reload)">Disburse</Button>
     </template>
   </ResourceTable>
+  <LoanImportDrawer v-model:open="importOpen" @imported="table?.load(1)" />
 </template>
