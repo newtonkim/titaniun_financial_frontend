@@ -59,11 +59,12 @@ export const loansApi = {
   options: () => http.get<Wrapped<LoanOptions>>('/loans/options').then((response) => response.data),
   downloadImportTemplate: () => download('/loans/import-template', 'loan-import-template.xlsx'),
   /** Bring in loans made before the system, all on one product; failed rows are reported, not imported. */
-  import: (file: File, loanProductId: number, loanOfficerId: number | null) => {
+  import: (file: File, loanProductId: number, loanOfficerId: number | null, registerMissingMembers = false) => {
     const body = new FormData()
     body.append('file', file)
     body.append('loan_product_id', String(loanProductId))
     if (loanOfficerId !== null) body.append('loan_officer_id', String(loanOfficerId))
+    if (registerMissingMembers) body.append('register_missing_members', '1')
     return http.post<Wrapped<LoanImportResult>>('/loans/import', body).then((response) => response.data)
   },
   eligibility: (payload: Omit<StoreLoanPayload, 'loan_number'>) =>

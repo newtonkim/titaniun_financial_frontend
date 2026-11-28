@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { CheckCircle2, Download, FileSpreadsheet, TriangleAlert } from 'lucide-vue-next'
 import { ApiError } from '@/core/api/http'
 import AppDrawer from '@/core/components/AppDrawer.vue'
+import { useAuth } from '@/modules/auth/store'
 import { loanProductsApi, loansApi } from '../api'
 import type { LoanImportResult, LoanProduct } from '../types'
 
@@ -13,6 +14,8 @@ const emit = defineEmits<{ imported: [] }>()
 const file = ref<File | null>(null)
 const productId = ref<number | null>(null)
 const officerId = ref<number | null>(null)
+const registerMissing = ref(false)
+const { can } = useAuth()
 const products = ref<LoanProduct[]>([])
 const officers = ref<{ id: number; name: string }[]>([])
 const uploading = ref(false)
@@ -23,6 +26,7 @@ const result = ref<LoanImportResult | null>(null)
 watch(open, async (isOpen) => {
   if (!isOpen) return
   file.value = null
+  registerMissing.value = false
   message.value = ''
   result.value = null
   try {
@@ -63,7 +67,7 @@ async function upload(): Promise<void> {
   uploading.value = true
   message.value = ''
   try {
-    result.value = await loansApi.import(file.value, productId.value, officerId.value)
+    result.value = await loansApi.import(file.value, productId.value, officerId.value, registerMissing.value)
     if (result.value.imported > 0) emit('imported')
   } catch (e) {
     message.value =
@@ -95,7 +99,7 @@ const select = 'mt-2 w-full rounded-lg border border-border bg-transparent px-3 
         <p class="text-sm font-semibold text-foreground">1. Download the template</p>
         <p class="mt-1 text-xs text-muted-foreground">
           One loan per row, laid out like the loan register. Borrowers are matched to existing members by national ID,
-          else by contact, so import members first. STATUS is ACTIVE (still being repaid, owing the full total) or
+          else by contact: import members first, or register missing borrowers below. STATUS is ACTIVE (still being repaid, owing the full total) or
           CLEARED (fully repaid). The term runs monthly from DATE to DUE DATE; TOTAL AMOUNT must equal principal,
           interest, additional interest and charges.
         </p>
@@ -127,6 +131,16 @@ const select = 'mt-2 w-full rounded-lg border border-border bg-transparent px-3 
           </select>
         </label>
         <p class="mt-1 text-xs text-muted-foreground">The officer earns the product's commission on interest repaid from now on.</p>
+        <label v-if="can('members.manage')" class="mt-4 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-300">
+          <input v-model="registerMissing" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-border accent-brand" />
+          <span>
+            Register borrowers who aren't members yet
+            <span class="block text-xs text-muted-foreground">
+              Uses the row's NAME, NATIONAL IDENTIFICATION and CONTACT (required). Gender, marital status, nationality and
+              address are left blank for staff to complete on each member's profile.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div class="rounded-lg border border-border bg-background p-5">
@@ -141,6 +155,10 @@ const select = 'mt-2 w-full rounded-lg border border-border bg-transparent px-3 
       <div v-if="result" class="rounded-lg border border-border bg-background p-5">
         <p class="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
           <CheckCircle2 class="h-4 w-4" /> {{ result.imported }} loan{{ result.imported === 1 ? '' : 's' }} imported
+        </p>
+        <p v-if="result.registered" class="mt-2 text-sm text-neutral-700 dark:text-neutral-300">
+          {{ result.registered }} new member{{ result.registered === 1 ? '' : 's' }} registered. Complete their gender, marital
+          status, nationality and address on their profiles.
         </p>
         <template v-if="result.failed">
           <p class="mt-3 flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-400">

@@ -560,6 +560,8 @@ export type LoanCollectionSummary = Record<LoanCollectionView, { amount: Money; 
 /** What a loan import did: how many rows became loans, and why the rest were skipped. */
 export interface LoanImportResult {
   imported: number
+  /** Borrowers registered as members because they were not in the system yet. */
+  registered: number
   failed: number
   failures: { row: number; errors: Record<string, string[]> }[]
 }
