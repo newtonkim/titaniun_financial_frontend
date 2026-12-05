@@ -578,9 +578,14 @@ onBeforeUnmount(() => {
                     <dd>{{ formatEnum(loan.interest_method ?? loan.product?.interest_method) }}</dd>
                   </div>
                   <div>
-                    <dt>Commission recipient</dt>
+                    <dt>{{ (loan.commission_members?.length ?? 0) > 1 ? 'Commission recipients' : 'Commission recipient' }}</dt>
                     <dd>
-                      {{ loan.commission_member?.name ?? loan.officer?.name ?? 'Not assigned' }}
+                      {{
+                        loan.commission_members?.length
+                          ? loan.commission_members.map((recipient) => recipient.name).join(', ') +
+                            (loan.commission_members.length > 1 ? ' (shared equally)' : '')
+                          : (loan.officer?.name ?? 'Not assigned')
+                      }}
                     </dd>
                   </div>
                   <div>

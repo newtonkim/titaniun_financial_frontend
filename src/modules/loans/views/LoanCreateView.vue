@@ -272,27 +272,19 @@ const termUnits: Record<RepaymentFrequency, string> = {
                       errors.interest_method[0]
                     }}</span></label
                   >
-                  <label for="application-commission-recipient"
-                    >Commission recipient<select
-                      id="application-commission-recipient"
-                      v-model="form.commission_member_id"
-                    >
-                      <option :value="null">Assigned loan officer</option>
-                      <option
-                        v-for="guarantor in form.guarantors"
-                        :key="guarantor.member_id"
-                        :value="guarantor.member_id"
-                      >
-                        Referring guarantor:
-                        {{ guarantorNames[guarantor.member_id] ?? guarantor.member_id }}
-                      </option></select
+                  <fieldset>
+                    <legend>Commission recipients</legend>
+                    <label v-for="guarantor in form.guarantors" :key="guarantor.member_id"
+                      ><input v-model="form.commission_member_ids" type="checkbox" :value="guarantor.member_id" />
+                      Referring guarantor: {{ guarantorNames[guarantor.member_id] ?? guarantor.member_id }}</label
                     ><span class="loan-hint"
-                      >Choose a referring guarantor after adding them under security. The selected recipient earns the
-                      entire {{ formatPercent(product?.commission_interest_rate) }}% commission.</span
-                    ><span v-if="errors.commission_member_id" class="loan-field-error">{{
-                      errors.commission_member_id[0]
-                    }}</span></label
-                  >
+                      >Tick referring guarantors after adding them under security; they share the
+                      {{ formatPercent(product?.commission_interest_rate) }}% commission equally. With none ticked, the
+                      assigned loan officer earns it.</span
+                    ><span v-if="errors.commission_member_ids" class="loan-field-error">{{
+                      errors.commission_member_ids[0]
+                    }}</span>
+                  </fieldset>
                   <label class="loan-span-all" for="application-purpose"
                     >Loan purpose <span aria-hidden="true">*</span
                     ><textarea

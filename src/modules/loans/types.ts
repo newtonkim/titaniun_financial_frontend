@@ -264,8 +264,9 @@ export interface Loan {
   processing_fee_amount?: Money
   net_disbursed_amount?: Money | null
   commission_rate: Money
-  commission_member_id: number | null
-  commission_member?: { id: number; name: string; member_number: string } | null
+  /** Referring guarantors who share the commission equally; empty means the loan officer receives it. */
+  commission_member_ids?: number[]
+  commission_members?: { id: number; name: string; member_number: string }[]
   interest_method: InterestMethod | null
   recommended_interest_method: InterestMethod | null
   scheduled_charges: Money
@@ -308,7 +309,7 @@ export interface StoreLoanPayload {
   application_data?: Partial<LoanApplicationData>
   charges?: LoanChargeInput[]
   interest_method?: InterestMethod
-  commission_member_id?: number | null
+  commission_member_ids?: number[]
   loan_number?: string
   purpose?: string
   repayment_source?: string
@@ -328,7 +329,7 @@ export interface UpdateLoanPayload {
   application_data?: Partial<LoanApplicationData>
   charges?: LoanChargeInput[]
   interest_method?: InterestMethod
-  commission_member_id?: number | null
+  commission_member_ids?: number[]
   purpose?: string
   repayment_source?: string
   loan_officer_id?: number | null
@@ -354,7 +355,8 @@ export interface LoanRepayment {
   company_interest: Money | null
   commission_amount: Money | null
   journal_entry_id: number | null
-  commission?: LoanCommission | null
+  /** One per commission recipient. */
+  commissions?: LoanCommission[]
   paid_at: ISODateTime
   reference: string | null
   /** The receipt issued for this payment. */

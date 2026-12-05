@@ -57,6 +57,17 @@ const {
   refresh,
   save,
 } = useLoanApplication()
+/** How the product's commission is shared between the guarantors ticked as recipients. */
+const commissionShareHint = computed(() => {
+  const chosen = form.commission_member_ids.filter((id) => form.guarantors.some((item) => item.member_id === id)).length
+  const rate = Number(product.value?.commission_interest_rate ?? 0)
+  const commission = product.value ? `${formatPercent(rate)}% commission` : 'commission'
+  if (chosen === 0) return `No guarantor ticked: the assigned loan officer receives the whole ${commission}.`
+  if (chosen === 1) return `The ticked guarantor receives the whole ${commission}.`
+  return product.value
+    ? `The ${chosen} ticked guarantors share the ${commission} equally: ${formatPercent(rate / chosen)}% each.`
+    : `The ${chosen} ticked guarantors share the commission equally.`
+})
 const continuing = computed(() => form.application_type === 'continuing')
 const applicationFormUrl = computed(
   () =>
@@ -701,14 +712,19 @@ onMounted(async () => {
                   :borrower-id="member?.id ?? null"
                 />
                 <div class="application-divider"><h3>Commission recipient</h3></div>
-                <label class="loan-field-label"
-                  >Who introduced this client?<select v-model="form.commission_member_id">
-                    <option :value="null">Assigned loan officer</option>
-                    <option v-for="item in form.guarantors" :key="item.member_id" :value="item.member_id">
-                      {{ guarantorNames[item.member_id] ?? item.member_id }} · referring guarantor
-                    </option>
-                  </select></label
-                >
+                <fieldset class="commission-recipients">
+                  <legend class="loan-field-label">Who introduced this client?</legend>
+                  <p v-if="!form.guarantors.length" class="loan-hint">
+                    Add the referring guarantors under security to choose them here. Until then the assigned loan officer
+                    receives the commission.
+                  </p>
+                  <label v-for="item in form.guarantors" :key="item.member_id" class="application-checkbox"
+                    ><input v-model="form.commission_member_ids" type="checkbox" :value="item.member_id" /><span
+                      >{{ guarantorNames[item.member_id] ?? item.member_id }} · referring guarantor</span
+                    ></label
+                  >
+                </fieldset>
+                <p class="loan-hint">{{ commissionShareHint }}</p>
                 <p class="loan-hint">
                   {{ product ? `${formatPercent(product.commission_interest_rate)}% of the ${formatPercent(product.interest_rate)}%` : 'A share of' }} collected interest is recorded as commission, held
                   until full clearance, and paid at an eligible quarter-end.
