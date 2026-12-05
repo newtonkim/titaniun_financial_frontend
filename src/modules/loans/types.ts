@@ -292,6 +292,8 @@ export interface Loan {
   term: number
   status: LoanStatus
   outstanding_principal?: Money
+  /** Principal, interest and charges still owed: the outstanding balance the loan page shows. */
+  outstanding_balance?: Money
   approved_at: ISODateTime | null
   disbursed_at: ISODateTime | null
   maturity_date: ISODate | null
