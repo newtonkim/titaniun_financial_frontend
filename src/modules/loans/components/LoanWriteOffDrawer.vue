@@ -6,7 +6,7 @@ import AppDrawer from '@/core/components/AppDrawer.vue'
 import { Button } from '@/core/components/ui/button'
 import { formatDate, formatMoney } from '@/core/utils/format'
 import { rateLabel } from '../invoices'
-import { loanWriteOffsApi, printLoanWriteOff, type LoanWriteOffStatement } from '../writeOffs'
+import { loanWriteOffsApi, printLoanWriteOff, writeOffSchedule, type LoanWriteOffStatement } from '../writeOffs'
 
 /**
  * Write off a disbursed loan: the statement of what is still owed, laid out like the repayment
@@ -27,6 +27,7 @@ const form = reactive({ processing_fee: '', written_off_on: today(), reason: '' 
 
 const recorded = computed(() => statement.value?.write_off ?? null)
 const fee = computed(() => (recorded.value ? Number(recorded.value.processing_fee) : Math.max(Number(form.processing_fee) || 0, 0)))
+const schedule = computed(() => (statement.value ? writeOffSchedule(statement.value, fee.value) : []))
 const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + fee.value))
 
 watch(open, async (isOpen) => {
@@ -117,7 +118,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
             <tr><td>Interest rate</td><td class="num">{{ rateLabel(statement.loan.interest_rate, statement.loan.interest_period) }}</td></tr>
             <tr><td>Principal outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal) }}</td></tr>
             <tr><td>Interest outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.interest) }}</td></tr>
-            <tr><td>Fees and charges outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.fees) }}</td></tr>
+            <tr><td>Interest on outstanding principal (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal_interest) }}</td></tr>
             <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
             <tr>
               <td><label for="write-off-fee">Loan processing fee (UGX)</label></td>
@@ -143,7 +144,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
               <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
             </thead>
             <tbody>
-              <tr v-for="item in statement.schedule" :key="item.period">
+              <tr v-for="item in schedule" :key="item.period">
                 <td>{{ item.period }}</td>
                 <td>{{ formatDate(item.due_date) }}</td>
                 <td class="num">{{ formatMoney(item.principal) }}</td>
@@ -155,7 +156,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
                   <span v-else class="font-semibold text-emerald-700">Paid</span>
                 </td>
               </tr>
-              <tr v-if="!statement.schedule.length"><td colspan="7" class="text-muted-foreground">This loan has no repayment schedule.</td></tr>
+              <tr v-if="!schedule.length"><td colspan="7" class="text-muted-foreground">This loan has no repayment schedule.</td></tr>
             </tbody>
           </table>
         </div>
