@@ -286,6 +286,8 @@ export interface Loan {
   loan_product_id: number
   product?: LoanProduct
   principal: Money
+  /** Principal still owed when the loan was last restructured; the list shows it in place of the principal. */
+  restructured_principal?: Money | null
   interest_rate: Money
   term: number
   status: LoanStatus
