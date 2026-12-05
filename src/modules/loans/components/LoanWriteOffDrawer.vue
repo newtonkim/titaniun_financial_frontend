@@ -141,7 +141,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
         <div class="overflow-x-auto">
           <table class="schedule">
             <thead>
-              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
+              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Loan processing fee</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
             </thead>
             <tbody>
               <tr v-for="item in schedule" :key="item.period">

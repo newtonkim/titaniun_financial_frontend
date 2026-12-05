@@ -77,7 +77,7 @@ export function printLoanWriteOff(statement: LoanWriteOffStatement): void {
       ${row('Interest on outstanding principal (UGX)', money(owed.principal_interest))}${Number(owed.penalties) ? row('Penalties outstanding (UGX)', money(owed.penalties)) : ''}
       ${row('Loan processing fee (UGX)', money(writeOff.processing_fee))}
       ${row('Total written off (UGX)', `<b>${money(writeOff.total)}</b>`)}${row('Maturity date', `<b>${escape(formatDate(loan.maturity_date))}</b>`)}</table>
-    <h2>Repayment schedule</h2><table><thead><tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Still owed</th></tr></thead><tbody>${schedule}</tbody></table>
+    <h2>Repayment schedule</h2><table><thead><tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Loan processing fee</th><th class="num">Instalment</th><th class="num">Still owed</th></tr></thead><tbody>${schedule}</tbody></table>
     <h2>Reason for write-off</h2><p style="white-space: pre-line">${escape(writeOff.reason)}</p>
     <p style="margin-top: 26px">Authorised by: <b>${escape(letterhead.authorised_signatory ?? writeOff.written_off_by ?? '')}</b> &nbsp; Signature ............................</p>`
   openPrintWindow(`Write-off ${loan.loan_number}`, `@page { size: A4; margin: 14mm; } ${SCHEDULE_STYLES} .meta td { border: 1px solid #94a3b8; }`, body)
