@@ -51,10 +51,10 @@ export const loanInvoicesApi = {
 export const invoiceNumber = (number: number): string => `INV${String(number).padStart(4, '0')}`
 
 /** The rate as the product quotes it. Loans store an annual rate, so a monthly product shows a twelfth of it. */
-const rateLabel = (rate: string | number, period: string | null | undefined): string =>
+export const rateLabel = (rate: string | number, period: string | null | undefined): string =>
   period === 'per_month' ? `${(Number(rate) / 12).toFixed(2)}% per month` : `${Number(rate).toFixed(2)}% per year`
 
-const SCHEDULE_STYLES = `
+export const SCHEDULE_STYLES = `
   table { width: 100%; border-collapse: collapse; margin-top: 8px; } th { background: #1f2a5c; color: #fff; text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
   td { padding: 6px 8px; border: 1px solid #e2e8f0; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   h2 { font-size: 13px; color: #1f2a5c; margin: 18px 0 4px; } .muted { color: #64748b; } .paid { color: #1d7a46; font-weight: 600; }
