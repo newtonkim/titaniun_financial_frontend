@@ -40,6 +40,8 @@
 .application-declaration p { margin:12px 0; color:var(--application-muted); font-size:13px; line-height:1.8; }
 .application-checkbox { display:flex; align-items:flex-start; gap:12px; margin:23px 0; line-height:1.6; font-size:13px; }
 .application-checkbox input { margin-top:4px; width:17px; height:17px; accent-color:#102640; }
+.commission-recipients { border:0; margin:0; padding:0; min-width:0; }
+.commission-recipients .application-checkbox { margin:10px 0; }
 .application-review > div { display:grid; grid-template-columns:160px minmax(0,1fr); gap:15px; padding:17px 0; border-bottom:1px solid var(--loan-border); }
 .application-review dt { color:var(--application-muted); font-size:12px; }
 .application-review dd { font-size:14px; font-weight:550; }
