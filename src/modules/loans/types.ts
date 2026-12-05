@@ -473,7 +473,8 @@ export interface LoanCommission {
   id: number
   loan_id: number
   loan_number?: string
-  loan_repayment_id: number
+  /** Null for commission carried over on an imported loan that is still being repaid. */
+  loan_repayment_id: number | null
   beneficiary_id: number | null
   beneficiary_member_id: number | null
   beneficiary_member?: { id: number; name: string; member_number: string } | null
