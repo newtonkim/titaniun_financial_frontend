@@ -10,15 +10,15 @@ import { formatDate, formatEnum, formatMoney } from '@/core/utils/format'
 import { useAuth } from '@/modules/auth/store'
 import { loansApi } from '../api'
 import LoanImportDrawer from '../components/LoanImportDrawer.vue'
-import LoanWriteOffDrawer from '../components/LoanWriteOffDrawer.vue'
+import LoanRestructureDrawer from '../components/LoanRestructureDrawer.vue'
 import { LOAN_STATUSES, type Loan, type LoanFilters } from '../types'
 
 const filters = reactive<LoanFilters>({ search: '', status: '' })
 const actionError = ref<string | null>(null)
 const busyLoanId = ref<number | null>(null)
 const importOpen = ref(false)
-const writeOffLoanId = ref<number | null>(null)
-const writeOffOpen = ref(false)
+const restructureLoanId = ref<number | null>(null)
+const restructureOpen = ref(false)
 const table = ref<{ load: (page: number) => Promise<void>; reload: () => Promise<void> } | null>(null)
 const { can } = useAuth()
 
@@ -26,7 +26,7 @@ const columns: Column<Loan>[] = [
   { key: 'loan_number', label: 'Loan #', sortable: true },
   { key: 'borrower', label: 'Borrower', sortable: true, value: (loan) => (loan.borrower ? loan.borrower.name : null) },
   { key: 'product', label: 'Product', sortable: true, value: (loan) => loan.product?.name },
-  { key: 'principal', label: 'Principal', sortable: true, align: 'right', value: (loan) => formatMoney(loan.principal) },
+  { key: 'principal', label: 'Principal', sortable: true, align: 'right', value: (loan) => formatMoney(loan.restructured_principal ?? loan.principal) },
   {
     key: 'outstanding_principal',
     label: 'Outstanding',
@@ -54,9 +54,9 @@ async function run(loan: Loan, action: (id: number) => Promise<Loan>, reload: ()
 
 const disburse = (id: number) => loansApi.disburse(id)
 
-function startWriteOff(loan: Loan): void {
-  writeOffLoanId.value = loan.id
-  writeOffOpen.value = true
+function startRestructure(loan: Loan): void {
+  restructureLoanId.value = loan.id
+  restructureOpen.value = true
 }
 const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params })
 </script>
@@ -86,7 +86,7 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
     <template #cell-status="{ row }"><StatusBadge :status="row.status" /></template>
     <template #row-actions="{ row, reload }">
       <Button as-child variant="outline" size="xs"><RouterLink :to="{ name: 'loans.show', params: { id: row.id } }">Open</RouterLink></Button>
-      <Button v-if="can('loans.write_off') && row.status === 'disbursed'" variant="outline" size="xs" class="text-destructive hover:text-destructive" @click="startWriteOff(row)">Restructure</Button>
+      <Button v-if="can('loans.write_off') && row.status === 'disbursed'" variant="outline" size="xs" class="text-destructive hover:text-destructive" @click="startRestructure(row)">Restructure</Button>
       <template v-if="!row.uses_workflow && row.status === 'pending'">
         <Button variant="outline" size="xs" :disabled="busyLoanId === row.id" @click="run(row, loansApi.approve, reload)">Approve</Button>
         <Button variant="outline" size="xs" class="text-destructive hover:text-destructive" :disabled="busyLoanId === row.id" @click="run(row, loansApi.reject, reload)">Reject</Button>
@@ -95,5 +95,5 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
     </template>
   </ResourceTable>
   <LoanImportDrawer v-model:open="importOpen" @imported="table?.load(1)" />
-  <LoanWriteOffDrawer v-model:open="writeOffOpen" :loan-id="writeOffLoanId" @written-off="table?.reload()" />
+  <LoanRestructureDrawer v-model:open="restructureOpen" :loan-id="restructureLoanId" @restructured="table?.reload()" />
 </template>
