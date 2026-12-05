@@ -28,11 +28,11 @@ const columns: Column<Loan>[] = [
   { key: 'product', label: 'Product', sortable: true, value: (loan) => loan.product?.name },
   { key: 'principal', label: 'Principal', sortable: true, align: 'right', value: (loan) => formatMoney(loan.restructured_principal ?? loan.principal) },
   {
-    key: 'outstanding_principal',
+    key: 'outstanding_balance',
     label: 'Outstanding',
     sortable: true,
     align: 'right',
-    value: (loan) => formatMoney(loan.outstanding_principal),
+    value: (loan) => formatMoney(loan.outstanding_balance ?? loan.outstanding_principal),
   },
   { key: 'term', label: 'Term', sortable: true },
   { key: 'status', label: 'Status', sortable: true },
