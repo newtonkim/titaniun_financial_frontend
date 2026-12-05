@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import type { PageParams } from '@/core/api/resource'
 import { reactive, ref } from 'vue'
-import { Plus, Upload } from 'lucide-vue-next'
+import { Plus, Search, Upload } from 'lucide-vue-next'
 import ResourceTable, { type Column } from '@/core/components/ResourceTable.vue'
 import StatusBadge from '@/core/components/StatusBadge.vue'
 import { Button } from '@/core/components/ui/button'
+import { Input } from '@/core/components/ui/input'
 import { formatDate, formatEnum, formatMoney } from '@/core/utils/format'
 import { useAuth } from '@/modules/auth/store'
 import { loansApi } from '../api'
 import LoanImportDrawer from '../components/LoanImportDrawer.vue'
 import { LOAN_STATUSES, type Loan, type LoanFilters } from '../types'
 
-const filters = reactive<LoanFilters>({ status: '' })
+const filters = reactive<LoanFilters>({ search: '', status: '' })
 const actionError = ref<string | null>(null)
 const busyLoanId = ref<number | null>(null)
 const importOpen = ref(false)
@@ -62,6 +63,10 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
       <p v-if="actionError" role="alert" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ actionError }}</p>
     </template>
     <template #filters>
+      <div class="relative min-w-52 flex-1 lg:max-w-72">
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input v-model="filters.search" type="search" aria-label="Search loans" placeholder="Loan number, borrower or phone" class="h-8 pl-8 text-sm" />
+      </div>
       <select v-model="filters.status">
         <option value="">All statuses</option>
         <option v-for="status in LOAN_STATUSES" :key="status" :value="status">{{ formatEnum(status) }}</option>

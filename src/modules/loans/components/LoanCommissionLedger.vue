@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/core/api/http'
 import { formatDate, formatMoney, formatPercent } from '@/core/utils/format'
 import { chartOfAccountsApi, journalEntriesApi } from '@/modules/accounting/api'
@@ -13,6 +13,7 @@ const props = defineProps<{ loanId?: number }>()
 const items = ref<LoanCommission[]>([])
 const summary = ref({ earned: '0.00', payable: '0.00', paid: '0.00' })
 const status = ref('')
+const search = ref('')
 const periodBasis = ref<'collection' | 'distribution'>('distribution')
 const quarter = ref(0)
 const year = ref(new Date().getFullYear())
@@ -45,6 +46,7 @@ async function load(target = 1) {
       year: year.value,
       quarter: quarter.value || undefined,
       period_basis: periodBasis.value,
+      search: search.value.trim() || undefined,
       page: target,
     })
     if (current !== sequence) return
@@ -135,7 +137,16 @@ watch([() => props.loanId, status, quarter, year, periodBasis], () => {
   selected.value = null
   void load()
 })
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    selected.value = null
+    void load()
+  }, 250)
+})
 onMounted(() => load())
+onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
 <template>
@@ -160,6 +171,9 @@ onMounted(() => load())
         <dd class="mt-0.5 font-semibold tabular-nums text-navy dark:text-white">{{ formatMoney(summary.paid) }}</dd>
       </div>
     </dl>
+    <label v-if="!loanId" class="loan-field-label" style="margin-bottom: 12px"
+      >Search<input v-model="search" type="search" aria-label="Search commissions" placeholder="Loan number, borrower or recipient"
+    /></label>
     <div class="loan-fields loan-fields--filters" style="margin-bottom: 12px">
       <label class="loan-field-label"
         >Period view<select v-model="periodBasis" :disabled="busy">

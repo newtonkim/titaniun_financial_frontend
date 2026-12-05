@@ -112,6 +112,7 @@ export const loanCommissionsApi = {
       year?: number
       quarter?: number
       period_basis?: 'collection' | 'distribution'
+      search?: string
     } = {},
   ) =>
     http.get<Paginated<LoanCommission> & { summary: { earned: string; payable: string; paid: string } }>(

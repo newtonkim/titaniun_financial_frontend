@@ -337,6 +337,7 @@ export interface UpdateLoanPayload {
 export type LoanFilters = {
   status?: LoanStatus | ''
   member_id?: number
+  search?: string
 }
 
 export interface LoanRepayment {
