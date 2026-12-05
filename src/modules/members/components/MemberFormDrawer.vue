@@ -825,11 +825,11 @@ const errorText = 'mt-1 text-xs text-red-500'
             <p v-if="fieldError('other_contact')" :class="errorText">{{ fieldError('other_contact') }}</p>
           </div>
           <div>
-            <label :class="label" for="m-momo">Mobile Money Number</label>
+            <label :class="label" for="m-momo">Account Number</label>
             <input
               id="m-momo"
               v-model="form.mobile_money_number"
-              type="tel"
+              type="text"
               :class="inputClass('mobile_money_number')"
             />
             <p v-if="fieldError('mobile_money_number')" :class="errorText">
