@@ -6,11 +6,12 @@ import AppDrawer from '@/core/components/AppDrawer.vue'
 import { Button } from '@/core/components/ui/button'
 import { formatDate, formatMoney } from '@/core/utils/format'
 import { rateLabel } from '../invoices'
-import { loanWriteOffsApi, printLoanWriteOff, writeOffSchedule, type LoanWriteOffStatement } from '../writeOffs'
+import { loanWriteOffsApi, printLoanWriteOff, type LoanWriteOffStatement } from '../writeOffs'
 
 /**
  * Write off a disbursed loan: the statement of what is still owed, laid out like the repayment
- * invoice, with the loan processing fee entered by hand. Once recorded it can be printed.
+ * invoice, with the fees and charges outstanding on the principal entered by hand. Once recorded it
+ * can be printed.
  */
 const props = defineProps<{ loanId: number | null }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -23,13 +24,12 @@ const saving = ref(false)
 const message = ref('')
 const errors = ref<Record<string, string[]>>({})
 const confirmed = ref(false)
-const form = reactive({ principal_fees: '', processing_fee: '', written_off_on: today(), reason: '' })
+const form = reactive({ principal_fees: '', written_off_on: today(), reason: '' })
 
 const recorded = computed(() => statement.value?.write_off ?? null)
-const fee = computed(() => (recorded.value ? Number(recorded.value.processing_fee) : Math.max(Number(form.processing_fee) || 0, 0)))
-const schedule = computed(() => (statement.value ? writeOffSchedule(statement.value, fee.value) : []))
+const schedule = computed(() => statement.value?.schedule ?? [])
 const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
-const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + principalFees.value + fee.value))
+const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + principalFees.value))
 
 watch(open, async (isOpen) => {
   if (!isOpen || props.loanId === null) return
@@ -37,7 +37,7 @@ watch(open, async (isOpen) => {
   message.value = ''
   errors.value = {}
   confirmed.value = false
-  Object.assign(form, { principal_fees: '', processing_fee: '', written_off_on: today(), reason: '' })
+  Object.assign(form, { principal_fees: '', written_off_on: today(), reason: '' })
   loading.value = true
   try {
     statement.value = await loanWriteOffsApi.show(props.loanId)
@@ -54,7 +54,7 @@ async function writeOff(): Promise<void> {
   message.value = ''
   errors.value = {}
   try {
-    statement.value = await loanWriteOffsApi.store(props.loanId, { ...form, principal_fees: form.principal_fees || '0', processing_fee: form.processing_fee || '0', reason: form.reason.trim() })
+    statement.value = await loanWriteOffsApi.store(props.loanId, { ...form, principal_fees: form.principal_fees || '0', reason: form.reason.trim() })
     emit('writtenOff')
   } catch (failure) {
     message.value = failure instanceof Error ? failure.message : 'Could not write off the loan.'
@@ -132,16 +132,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
               </td>
             </tr>
             <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
-            <tr>
-              <td><label for="write-off-fee">Loan processing fee (UGX)</label></td>
-              <td class="num">
-                <template v-if="recorded">{{ formatMoney(recorded.processing_fee) }}</template>
-                <template v-else>
-                  <input id="write-off-fee" v-model="form.processing_fee" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" :class="[field, 'max-w-48 text-right tabular-nums']" :aria-invalid="!!errors.processing_fee" />
-                  <span v-if="errors.processing_fee" class="mt-1 block text-xs text-destructive">{{ errors.processing_fee[0] }}</span>
-                </template>
-              </td>
-            </tr>
+            <tr v-if="recorded && Number(recorded.processing_fee)"><td>Loan processing fee (UGX)</td><td class="num">{{ formatMoney(recorded.processing_fee) }}</td></tr>
             <tr><td>Total written off (UGX)</td><td class="num"><b>{{ formatMoney(total) }}</b></td></tr>
             <tr><td>Maturity date</td><td class="num"><b>{{ formatDate(statement.loan.maturity_date) }}</b></td></tr>
           </tbody>
@@ -153,7 +144,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
         <div class="overflow-x-auto">
           <table class="schedule">
             <thead>
-              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Loan processing fee</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
+              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
             </thead>
             <tbody>
               <tr v-for="item in schedule" :key="item.period">
