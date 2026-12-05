@@ -21,12 +21,14 @@ export interface LoanWriteOffStatement {
   }
   /**
    * Still owed, before the processing fee. `principal_interest` is one period's interest on the principal
-   * still owed. Only the principal is carried on the books.
+   * still owed; `fees` the unpaid scheduled fees and charges. Only the principal is carried on the books.
    */
-  owed: { principal: Money; interest: Money; principal_interest: Money; penalties: Money; total: Money }
+  owed: { principal: Money; interest: Money; principal_interest: Money; fees: Money; penalties: Money; total: Money }
   write_off: {
     id: number
     written_off_on: ISODate
+    /** Fees and charges outstanding on the principal, entered by staff. */
+    principal_fees: Money
     processing_fee: Money
     total: Money
     reason: string
@@ -38,6 +40,7 @@ export interface LoanWriteOffStatement {
 }
 
 export interface LoanWriteOffPayload {
+  principal_fees: string
   processing_fee: string
   written_off_on: string
   reason: string
@@ -74,7 +77,7 @@ export function printLoanWriteOff(statement: LoanWriteOffStatement): void {
     <h2>Loan details</h2>
     <table>${row('Principal loan amount (UGX)', money(loan.principal))}${row('Interest rate', escape(rateLabel(loan.interest_rate, loan.interest_period)))}
       ${row('Principal outstanding (UGX)', money(owed.principal))}${row('Interest outstanding (UGX)', money(owed.interest))}
-      ${row('Interest on outstanding principal (UGX)', money(owed.principal_interest))}${Number(owed.penalties) ? row('Penalties outstanding (UGX)', money(owed.penalties)) : ''}
+      ${row('Interest on outstanding principal (UGX)', money(owed.principal_interest))}${row('Fees and charges outstanding (UGX)', money(owed.fees))}${row('Fee & Charges outstanding on principal (UGX)', money(writeOff.principal_fees))}${Number(owed.penalties) ? row('Penalties outstanding (UGX)', money(owed.penalties)) : ''}
       ${row('Loan processing fee (UGX)', money(writeOff.processing_fee))}
       ${row('Total written off (UGX)', `<b>${money(writeOff.total)}</b>`)}${row('Maturity date', `<b>${escape(formatDate(loan.maturity_date))}</b>`)}</table>
     <h2>Repayment schedule</h2><table><thead><tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Loan processing fee</th><th class="num">Instalment</th><th class="num">Still owed</th></tr></thead><tbody>${schedule}</tbody></table>
