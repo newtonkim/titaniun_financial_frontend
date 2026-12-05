@@ -40,6 +40,9 @@ async function print(id: number) {
       <template #filters>
         <input v-model="filters.search" type="search" placeholder="Borrower, loan or invoice number" aria-label="Search invoices" class="h-9 rounded-md border border-border bg-background px-3 text-sm" />
       </template>
+      <template #cell-number="{ row }">
+        <RouterLink class="font-semibold text-navy underline-offset-2 hover:underline dark:text-white" :to="{ name: 'loans.invoices.show', params: { id: row.id } }">{{ invoiceNumber(row.number) }}</RouterLink>
+      </template>
       <template #cell-status="{ row }"><span class="badge" :class="`badge--${INVOICE_STATUS[row.status].badge}`">{{ INVOICE_STATUS[row.status].label }}</span></template>
       <template #row-actions="{ row }">
         <Button as-child variant="ghost" size="sm"><RouterLink :to="{ name: 'loans.show', params: { id: row.loan.id } }">Loan</RouterLink></Button>

@@ -1011,7 +1011,7 @@ onBeforeUnmount(() => {
                     </thead>
                     <tbody>
                       <tr v-for="item in invoices" :key="item.id">
-                        <td>{{ invoiceNumber(item.number) }}</td>
+                        <td><RouterLink class="loan-link" :to="{ name: 'loans.invoices.show', params: { id: item.id } }">{{ invoiceNumber(item.number) }}</RouterLink></td>
                         <td>{{ formatDate(item.issued_on) }}</td>
                         <td>{{ formatDate(item.due_on) }}</td>
                         <td class="num">{{ formatMoney(item.total_due) }}</td>

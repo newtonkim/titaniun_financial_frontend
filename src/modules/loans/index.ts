@@ -12,6 +12,13 @@ export default defineModule({
       component: () => import('./views/LoanInvoiceListView.vue'),
     },
     {
+      path: 'loan-invoices/:id(\\d+)',
+      name: 'loans.invoices.show',
+      meta: { title: 'Loan invoice' },
+      props: true,
+      component: () => import('./views/LoanInvoiceShowView.vue'),
+    },
+    {
       path: 'loan-commissions',
       name: 'loans.commissions',
       meta: { title: 'Loan commissions' },
