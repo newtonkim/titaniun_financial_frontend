@@ -103,6 +103,11 @@ const select = 'mt-2 w-full rounded-lg border border-border bg-transparent px-3 
           CLEARED (fully repaid). The term runs monthly from DATE to DUE DATE; TOTAL AMOUNT must equal principal,
           interest, additional interest and charges.
         </p>
+        <p class="mt-2 text-xs text-muted-foreground">
+          Commission owed on a loan goes in COMMISSION AMOUNT, with the COMMISSION FIRST NAME and COMMISSION LAST NAME of
+          the staff member or member who receives it. It is recorded in commissions with the loan and paid out once the
+          loan is cleared. Leave all three blank for no commission.
+        </p>
         <button
           type="button"
           :disabled="downloading"
@@ -130,7 +135,10 @@ const select = 'mt-2 w-full rounded-lg border border-border bg-transparent px-3 
             <option v-for="officer in officers" :key="officer.id" :value="officer.id">{{ officer.name }}</option>
           </select>
         </label>
-        <p class="mt-1 text-xs text-muted-foreground">The officer earns the product's commission on interest repaid from now on.</p>
+        <p class="mt-1 text-xs text-muted-foreground">
+          The officer earns the product's commission on interest repaid from now on, except on rows that name their own
+          commission.
+        </p>
         <label v-if="can('members.manage')" class="mt-4 flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-300">
           <input v-model="registerMissing" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-border accent-brand" />
           <span>

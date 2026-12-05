@@ -225,7 +225,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
               <RouterLink class="loan-link" :to="{ name: 'loans.show', params: { id: item.loan_id } }">{{
                 item.loan_number ?? item.loan_id
               }}</RouterLink
-              ><br />Repayment #{{ item.loan_repayment_id }}<br />{{ formatDate(item.earned_at) }}
+              ><br />{{ item.loan_repayment_id === null ? 'Imported' : `Repayment #${item.loan_repayment_id}` }}<br />{{ formatDate(item.earned_at) }}
             </td>
             <td>
               {{ item.beneficiary_member?.name ?? item.beneficiary?.name ?? 'Recipient unavailable' }}
