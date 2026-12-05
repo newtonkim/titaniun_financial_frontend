@@ -667,6 +667,7 @@ const td = 'whitespace-nowrap px-5 py-3 text-neutral-700 dark:text-neutral-200'
         :member-id="member.id"
         :member-number="member.member_number"
         :existing="member.savings_accounts ?? []"
+        :member-category="member.category"
         @saved="(account) => savingsChanged(`Savings account ${account.account_number} opened.`)"
       />
     </template>

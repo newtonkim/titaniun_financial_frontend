@@ -158,6 +158,7 @@ async function toggleDormant(member: Member): Promise<void> {
           <RouterLink :to="{ name: 'members.show', params: { id: row.id } }" class="block max-w-[16rem] truncate font-semibold text-navy underline-offset-2 hover:underline dark:text-white">
             {{ row.salutation ? `${row.salutation} ` : '' }}{{ row.name }}
           </RouterLink>
+          <span v-if="!isFreeAgents && row.category === 'free_agent'" class="text-xs text-muted-foreground" title="A free agent who can borrow through their loan savings account">Free agent</span>
         </div>
       </template>
 

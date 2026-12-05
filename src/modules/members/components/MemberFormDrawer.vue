@@ -52,7 +52,7 @@ const buysShares = computed(() => shareAccounts.value.length === 0)
  * `form.member_number` then holds only what staff type after it. Someone whose code already marks
  * a free agent (FA525, from an earlier time as one) keeps it when they switch back.
  */
-const codeSettings = ref<MemberSettings>({ code_prefix: 'FA', code_length: 8, savings_product_id: null, member_savings_product_id: null })
+const codeSettings = ref<MemberSettings>({ code_prefix: 'FA', code_length: 8, savings_product_id: null, member_savings_product_id: null, loan_savings_product_id: null })
 const codePrefix = computed(() => `${codeSettings.value.code_prefix}-`)
 const savedCategory = ref<MemberCategory | null>(null)
 const savedCode = ref('')
