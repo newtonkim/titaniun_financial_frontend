@@ -8,7 +8,6 @@ import { useTheme } from '@/core/composables/useTheme'
 import { NAV_GROUPS, type NavItem } from '@/core/module'
 import { modules } from '@/modules'
 import { useAuth } from '@/modules/auth/store'
-import { useProfileDetails } from '@/modules/settings/composables/useProfileDetails'
 import NotificationBell from '@/modules/notifications/components/NotificationBell.vue'
 
 /** A sidebar row: a plain link, or a flyout menu gathering links under headings. */
@@ -66,10 +65,7 @@ const initials = computed(() =>
 )
 
 /** The photo saved on My profile, for whoever is signed in. */
-const profilePhoto = computed(() => {
-  const id = auth.user.value?.id
-  return id == null ? '' : useProfileDetails(id).details.value.photo
-})
+const profilePhoto = computed(() => auth.user.value?.avatar_url ?? '')
 
 function toEntries(items: NavItem[]): SidebarEntry[] {
   const entries: SidebarEntry[] = []

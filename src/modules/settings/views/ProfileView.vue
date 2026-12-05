@@ -25,6 +25,7 @@ const accountStatus = computed(() => auth.user.value?.approved_at ? 'Active' : '
 const initials = computed(() => fullName.value.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join(''))
 const location = computed(() => details.value.officeLocation)
 const timeZone = details.value.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const photo = computed(() => auth.user.value?.avatar_url ?? '')
 const timeZones = [...new Set([timeZone, 'Africa/Kampala', 'Africa/Nairobi', 'Africa/Kigali', 'Africa/Johannesburg', 'Europe/London', 'America/New_York', 'Asia/Dubai', 'UTC'])]
 
 function timeZoneLabel(zone: string): string {
@@ -134,17 +135,8 @@ async function changePhoto(event: Event): Promise<void> {
   }
   uploadingPhoto.value = true
   try {
-    const photo = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result))
-      reader.onerror = () => reject(new Error('The photo could not be read. Please try again.'))
-      reader.readAsDataURL(file)
-    })
-    const image = new Image()
-    image.src = photo
-    await image.decode()
-    saveDetails({ photo })
-    status.value = 'Profile photo saved on this browser.'
+    auth.setUser(await settingsApi.uploadAvatar(file))
+    status.value = 'Profile photo saved.'
   } catch (error) {
     photoError.value = error instanceof Error ? error.message : 'The photo could not be saved. Please try again.'
   } finally {
@@ -152,13 +144,18 @@ async function changePhoto(event: Event): Promise<void> {
   }
 }
 
-function removePhoto(): void {
+async function removePhoto(): Promise<void> {
+  if (uploadingPhoto.value) return
+  photoError.value = ''
+  status.value = ''
+  uploadingPhoto.value = true
   try {
-    saveDetails({ photo: '' })
-    photoError.value = ''
-    status.value = 'Profile photo removed from this browser.'
+    auth.setUser(await settingsApi.removeAvatar())
+    status.value = 'Profile photo removed.'
   } catch (error) {
-    photoError.value = error instanceof Error ? error.message : 'The photo could not be removed.'
+    photoError.value = error instanceof Error ? error.message : 'The photo could not be removed. Please try again.'
+  } finally {
+    uploadingPhoto.value = false
   }
 }
 </script>
@@ -183,12 +180,12 @@ function removePhoto(): void {
       <div class="profile-summary__body">
         <div class="profile-photo">
           <div class="profile-avatar">
-            <img v-if="details.photo" :src="details.photo" :alt="`${fullName}'s profile photo`" />
+            <img v-if="photo" :src="photo" :alt="`${fullName}'s profile photo`" />
             <span v-else aria-label="Profile initials">{{ initials }}</span>
           </div>
           <button
             class="profile-photo__camera" type="button" aria-label="Change profile photo"
-            title="Upload a photo · JPG, PNG or WebP, up to 2 MB · Saved on this browser"
+            title="Upload a photo · JPG, PNG or WebP, up to 2 MB"
             :disabled="uploadingPhoto" @click="photoInput?.click()"
           >
             <span v-if="uploadingPhoto" class="spinner" aria-hidden="true" />
@@ -209,7 +206,7 @@ function removePhoto(): void {
             <span><MapPin :size="15" aria-hidden="true" />{{ location || 'Location not added' }}</span>
             <span><CalendarDays :size="15" aria-hidden="true" />{{ auth.user.value?.created_at ? `Joined ${formatDate(auth.user.value.created_at, true)}` : 'Join date not available' }}</span>
           </div>
-          <button v-if="details.photo" type="button" class="profile-text-button profile-photo__remove" :disabled="uploadingPhoto" @click="removePhoto">Remove photo</button>
+          <button v-if="photo" type="button" class="profile-text-button profile-photo__remove" :disabled="uploadingPhoto" @click="removePhoto">Remove photo</button>
         </div>
         <div class="profile-summary__actions">
           <button type="button" class="profile-button profile-button--outline" @click="showSecurity"><LockKeyhole :size="16" aria-hidden="true" />Reset password</button>
