@@ -23,12 +23,13 @@ const saving = ref(false)
 const message = ref('')
 const errors = ref<Record<string, string[]>>({})
 const confirmed = ref(false)
-const form = reactive({ processing_fee: '', written_off_on: today(), reason: '' })
+const form = reactive({ principal_fees: '', processing_fee: '', written_off_on: today(), reason: '' })
 
 const recorded = computed(() => statement.value?.write_off ?? null)
 const fee = computed(() => (recorded.value ? Number(recorded.value.processing_fee) : Math.max(Number(form.processing_fee) || 0, 0)))
 const schedule = computed(() => (statement.value ? writeOffSchedule(statement.value, fee.value) : []))
-const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + fee.value))
+const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
+const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + principalFees.value + fee.value))
 
 watch(open, async (isOpen) => {
   if (!isOpen || props.loanId === null) return
@@ -36,7 +37,7 @@ watch(open, async (isOpen) => {
   message.value = ''
   errors.value = {}
   confirmed.value = false
-  Object.assign(form, { processing_fee: '', written_off_on: today(), reason: '' })
+  Object.assign(form, { principal_fees: '', processing_fee: '', written_off_on: today(), reason: '' })
   loading.value = true
   try {
     statement.value = await loanWriteOffsApi.show(props.loanId)
@@ -53,7 +54,7 @@ async function writeOff(): Promise<void> {
   message.value = ''
   errors.value = {}
   try {
-    statement.value = await loanWriteOffsApi.store(props.loanId, { ...form, processing_fee: form.processing_fee || '0', reason: form.reason.trim() })
+    statement.value = await loanWriteOffsApi.store(props.loanId, { ...form, principal_fees: form.principal_fees || '0', processing_fee: form.processing_fee || '0', reason: form.reason.trim() })
     emit('writtenOff')
   } catch (failure) {
     message.value = failure instanceof Error ? failure.message : 'Could not write off the loan.'
@@ -119,6 +120,17 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
             <tr><td>Principal outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal) }}</td></tr>
             <tr><td>Interest outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.interest) }}</td></tr>
             <tr><td>Interest on outstanding principal (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal_interest) }}</td></tr>
+            <tr><td>Fees and charges outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.fees) }}</td></tr>
+            <tr>
+              <td><label for="write-off-principal-fees">Fee &amp; Charges outstanding on principal (UGX)</label></td>
+              <td class="num">
+                <template v-if="recorded">{{ formatMoney(recorded.principal_fees) }}</template>
+                <template v-else>
+                  <input id="write-off-principal-fees" v-model="form.principal_fees" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" :class="[field, 'max-w-48 text-right tabular-nums']" :aria-invalid="!!errors.principal_fees" />
+                  <span v-if="errors.principal_fees" class="mt-1 block text-xs text-destructive">{{ errors.principal_fees[0] }}</span>
+                </template>
+              </td>
+            </tr>
             <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
             <tr>
               <td><label for="write-off-fee">Loan processing fee (UGX)</label></td>

@@ -86,7 +86,7 @@ const fetchPage = (params: PageParams) => loansApi.list({ ...filters, ...params 
     <template #cell-status="{ row }"><StatusBadge :status="row.status" /></template>
     <template #row-actions="{ row, reload }">
       <Button as-child variant="outline" size="xs"><RouterLink :to="{ name: 'loans.show', params: { id: row.id } }">Open</RouterLink></Button>
-      <Button v-if="can('loans.write_off') && row.status === 'disbursed'" variant="outline" size="xs" class="text-destructive hover:text-destructive" @click="startWriteOff(row)">Write off</Button>
+      <Button v-if="can('loans.write_off') && row.status === 'disbursed'" variant="outline" size="xs" class="text-destructive hover:text-destructive" @click="startWriteOff(row)">Restructure</Button>
       <template v-if="!row.uses_workflow && row.status === 'pending'">
         <Button variant="outline" size="xs" :disabled="busyLoanId === row.id" @click="run(row, loansApi.approve, reload)">Approve</Button>
         <Button variant="outline" size="xs" class="text-destructive hover:text-destructive" :disabled="busyLoanId === row.id" @click="run(row, loansApi.reject, reload)">Reject</Button>
