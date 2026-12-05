@@ -6,7 +6,7 @@ import AppDrawer from '@/core/components/AppDrawer.vue'
 import { Button } from '@/core/components/ui/button'
 import { formatDate, formatMoney } from '@/core/utils/format'
 import { rateLabel } from '../invoices'
-import { loanWriteOffsApi, printLoanWriteOff, type LoanWriteOffStatement } from '../writeOffs'
+import { loanWriteOffsApi, printLoanWriteOff, writeOffSchedule, type LoanWriteOffStatement } from '../writeOffs'
 
 /**
  * Write off a disbursed loan: the statement of what is still owed, laid out like the repayment
@@ -27,8 +27,8 @@ const confirmed = ref(false)
 const form = reactive({ principal_fees: '', written_off_on: today(), reason: '' })
 
 const recorded = computed(() => statement.value?.write_off ?? null)
-const schedule = computed(() => statement.value?.schedule ?? [])
-const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
+const principalFees = computed(() => (recorded.value ? Number(recorded.value.principal_fees) : Math.max(Number(form.principal_fees) || 0, 0)))
+const schedule = computed(() => (statement.value ? writeOffSchedule(statement.value, principalFees.value, recorded.value?.written_off_on ?? form.written_off_on) : []))
 const total = computed(() => (recorded.value ? Number(recorded.value.total) : Number(statement.value?.owed.total ?? 0) + principalFees.value))
 
 watch(open, async (isOpen) => {
