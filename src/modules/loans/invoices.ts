@@ -62,7 +62,11 @@ export const SCHEDULE_STYLES = `
 
 /** Print a loan repayment invoice laid out like the institution's paper invoice, with the full schedule. */
 export async function printLoanInvoice(id: number): Promise<void> {
-  const invoice = await loanInvoicesApi.show(id)
+  printLoadedLoanInvoice(await loanInvoicesApi.show(id))
+}
+
+/** Print an invoice already fetched from the show endpoint, which carries its schedule and letterhead. */
+export function printLoadedLoanInvoice(invoice: LoanInvoice): void {
   const letterhead = invoice.letterhead
   if (!letterhead) return
   const loan = invoice.loan
