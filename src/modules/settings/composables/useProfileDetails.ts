@@ -1,4 +1,4 @@
-import { readonly, ref } from 'vue'
+import { readonly, ref, type Ref } from 'vue'
 
 interface ProfileDetails {
   dateOfBirth: string
@@ -17,6 +17,9 @@ const emptyDetails: ProfileDetails = {
   dateOfBirth: '', phone: '', country: '', city: '', postalCode: '', photo: '',
   jobTitle: '', department: '', timeZone: '', officeLocation: '',
 }
+
+/** One state per user, so every view (profile page, top bar) sees a saved change at once. */
+const sharedDetails = new Map<number, Ref<ProfileDetails>>()
 
 /** Additional profile fields are local until the account API supports them. */
 export function useProfileDetails(userId: number) {
@@ -49,17 +52,22 @@ export function useProfileDetails(userId: number) {
     }
   }
 
-  const details = ref(readDetails())
+  let details = sharedDetails.get(userId)
+  if (!details) {
+    details = ref(readDetails())
+    sharedDetails.set(userId, details)
+  }
+  const state = details
 
   function saveDetails(changes: Partial<ProfileDetails>): void {
-    const updated = { ...details.value, ...changes }
+    const updated = { ...state.value, ...changes }
     try {
       localStorage.setItem(storageKey, JSON.stringify(updated))
     } catch {
       throw new Error('These details could not be saved on this browser. Check that browser storage is available or try a smaller photo.')
     }
-    details.value = updated
+    state.value = updated
   }
 
-  return { details: readonly(details), saveDetails }
+  return { details: readonly(state), saveDetails }
 }

@@ -8,6 +8,7 @@ import { useTheme } from '@/core/composables/useTheme'
 import { NAV_GROUPS, type NavItem } from '@/core/module'
 import { modules } from '@/modules'
 import { useAuth } from '@/modules/auth/store'
+import { useProfileDetails } from '@/modules/settings/composables/useProfileDetails'
 import NotificationBell from '@/modules/notifications/components/NotificationBell.vue'
 
 /** A sidebar row: a plain link, or a flyout menu gathering links under headings. */
@@ -63,6 +64,12 @@ const initials = computed(() =>
     .map((part) => part.charAt(0).toUpperCase())
     .join(''),
 )
+
+/** The photo saved on My profile, for whoever is signed in. */
+const profilePhoto = computed(() => {
+  const id = auth.user.value?.id
+  return id == null ? '' : useProfileDetails(id).details.value.photo
+})
 
 function toEntries(items: NavItem[]): SidebarEntry[] {
   const entries: SidebarEntry[] = []
@@ -427,7 +434,10 @@ onBeforeUnmount(() => {
               aria-haspopup="menu"
               @click="userMenuOpen = !userMenuOpen"
             >
-              <span class="avatar" aria-hidden="true">{{ initials }}</span>
+              <span class="avatar" aria-hidden="true">
+                <img v-if="profilePhoto" :src="profilePhoto" alt="" class="avatar__photo" />
+                <template v-else>{{ initials }}</template>
+              </span>
               <span class="user-menu__who">
                 <span class="user-menu__name">{{ auth.user.value?.name }}</span>
                 <span class="user-menu__mail">{{ auth.user.value?.email }}</span>
@@ -1088,6 +1098,13 @@ onBeforeUnmount(() => {
   color: var(--crimson-dark);
   font-weight: 700;
   font-size: 0.9rem;
+  overflow: hidden;
+}
+
+.avatar__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .user-menu__who {
