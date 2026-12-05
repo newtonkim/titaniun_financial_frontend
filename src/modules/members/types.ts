@@ -50,6 +50,8 @@ export interface MemberSettings {
   savings_product_id: number | null
   /** A free agent's accounts on the free agent product move to this one when they become a member. */
   member_savings_product_id: number | null
+  /** A free agent with an open account on this product can borrow and is listed with members. */
+  loan_savings_product_id: number | null
 }
 
 export interface Member extends ClientApplicationDetails {
@@ -58,6 +60,8 @@ export interface Member extends ClientApplicationDetails {
   name: string
   member_type: MemberType
   category: MemberCategory
+  /** Members can borrow; a free agent can once they hold an open account on the loan savings product. */
+  can_borrow?: boolean
   salutation: string | null
   gender: Gender | null
   date_of_birth: ISODate | null

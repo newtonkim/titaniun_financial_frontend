@@ -14,8 +14,8 @@ const loadError = ref('')
 const canManage = computed(() => can('access.manage'))
 const savingsProducts = ref<{ id: number; name: string }[]>([])
 
-const form = useForm({ code_prefix: 'FA', code_length: 8, savings_product_id: null as number | null, member_savings_product_id: null as number | null }, async (data) => {
-  await memberSettingsApi.update({ code_prefix: data.code_prefix.trim().toUpperCase(), code_length: data.code_length, savings_product_id: data.savings_product_id, member_savings_product_id: data.member_savings_product_id })
+const form = useForm({ code_prefix: 'FA', code_length: 8, savings_product_id: null as number | null, member_savings_product_id: null as number | null, loan_savings_product_id: null as number | null }, async (data) => {
+  await memberSettingsApi.update({ code_prefix: data.code_prefix.trim().toUpperCase(), code_length: data.code_length, savings_product_id: data.savings_product_id, member_savings_product_id: data.member_savings_product_id, loan_savings_product_id: data.loan_savings_product_id })
   saved.value = true
 })
 
@@ -29,6 +29,7 @@ onMounted(async () => {
     form.data.code_length = settings.code_length
     form.data.savings_product_id = settings.savings_product_id
     form.data.member_savings_product_id = settings.member_savings_product_id
+    form.data.loan_savings_product_id = settings.loan_savings_product_id
   } catch {
     loadError.value = 'The settings could not be loaded.'
   }
@@ -70,6 +71,15 @@ onMounted(async () => {
         </select>
         <span class="text-xs font-normal text-muted-foreground">When a free agent becomes a member, their savings accounts on the free agent product move to this product, with any balance moved by a journal entry. Saving here also moves members still on the free agent product.</span>
         <span v-if="form.error('member_savings_product_id')" class="text-xs font-normal text-destructive">{{ form.error('member_savings_product_id') }}</span>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        Loan savings product
+        <select v-model="form.data.loan_savings_product_id" :disabled="!canManage" class="h-9 rounded-md border border-border bg-background px-3 text-sm font-normal">
+          <option :value="null">— free agents cannot borrow —</option>
+          <option v-for="product in savingsProducts" :key="product.id" :value="product.id" :disabled="product.id === form.data.savings_product_id">{{ product.name }}</option>
+        </select>
+        <span class="text-xs font-normal text-muted-foreground">A free agent with an open savings account on this product (for example NONE) stays a free agent, but is listed with members and can apply for and receive loans. Open the account from their profile with New Account. It is never moved onto the free agent product.</span>
+        <span v-if="form.error('loan_savings_product_id')" class="text-xs font-normal text-destructive">{{ form.error('loan_savings_product_id') }}</span>
       </label>
       <div v-if="canManage" class="flex justify-end"><Button type="submit" :disabled="form.processing.value">{{ form.processing.value ? 'Saving…' : 'Save' }}</Button></div>
     </form>
