@@ -7,6 +7,8 @@ export interface User {
   name: string
   email: string
   email_verified_at: ISODateTime | null
+  /** Profile photo stored on the account; null when none is set. */
+  avatar_url: string | null
   /** Null until an administrator approves the account for staff access. */
   approved_at: ISODateTime | null
   created_at: ISODateTime | null

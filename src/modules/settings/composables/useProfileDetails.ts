@@ -6,7 +6,6 @@ interface ProfileDetails {
   country: string
   city: string
   postalCode: string
-  photo: string
   jobTitle: string
   department: string
   timeZone: string
@@ -14,7 +13,7 @@ interface ProfileDetails {
 }
 
 const emptyDetails: ProfileDetails = {
-  dateOfBirth: '', phone: '', country: '', city: '', postalCode: '', photo: '',
+  dateOfBirth: '', phone: '', country: '', city: '', postalCode: '',
   jobTitle: '', department: '', timeZone: '', officeLocation: '',
 }
 
@@ -38,7 +37,6 @@ export function useProfileDetails(userId: number) {
           details.officeLocation = [details.city, details.country].filter(Boolean).join(', ')
         }
       }
-      if (!/^data:image\/(jpeg|png|webp);base64,/.test(details.photo)) details.photo = ''
       if (details.timeZone) {
         try {
           new Intl.DateTimeFormat('en', { timeZone: details.timeZone })
@@ -64,7 +62,7 @@ export function useProfileDetails(userId: number) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(updated))
     } catch {
-      throw new Error('These details could not be saved on this browser. Check that browser storage is available or try a smaller photo.')
+      throw new Error('These details could not be saved on this browser. Check that browser storage is available or try again.')
     }
     state.value = updated
   }
