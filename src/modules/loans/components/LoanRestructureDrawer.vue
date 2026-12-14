@@ -4,7 +4,8 @@ import { ApiError } from '@/core/api/http'
 import AppDrawer from '@/core/components/AppDrawer.vue'
 import { formatDate, formatMoney } from '@/core/utils/format'
 import { rateLabel } from '../invoices'
-import { loanRestructuresApi, loanWriteOffsApi, writeOffSchedule, type LoanWriteOffStatement } from '../writeOffs'
+import { restructureSchedule } from '../restructureSchedule'
+import { loanRestructuresApi, loanWriteOffsApi, type LoanWriteOffStatement } from '../writeOffs'
 
 /**
  * Restructure a disbursed loan: the statement of what is still owed, laid out like the repayment
@@ -25,7 +26,7 @@ const confirmed = ref(false)
 const form = reactive({ principal_fees: '', restructured_on: today(), reason: '' })
 
 const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
-const schedule = computed(() => (statement.value ? writeOffSchedule(statement.value, principalFees.value, form.restructured_on) : []))
+const schedule = computed(() => (statement.value ? restructureSchedule(statement.value, principalFees.value, form.restructured_on) : []))
 const carried = computed(() => Number(schedule.value.at(-1)?.total ?? 0))
 
 watch(open, async (isOpen) => {
@@ -128,7 +129,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
             </tr>
             <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
             <tr><td>Total carried forward (UGX)</td><td class="num"><b>{{ formatMoney(carried) }}</b></td></tr>
-            <tr><td>Maturity date</td><td class="num"><b>{{ formatDate(statement.loan.maturity_date) }}</b></td></tr>
+            <tr><td>New maturity date</td><td class="num"><b>{{ formatDate(schedule.at(-1)?.due_date ?? statement.loan.maturity_date) }}</b></td></tr>
           </tbody>
         </table>
       </section>
