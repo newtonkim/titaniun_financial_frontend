@@ -147,7 +147,10 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
               <tr v-for="item in schedule" :key="item.period">
                 <td>{{ item.period }}</td>
                 <td>{{ formatDate(item.due_date) }}</td>
-                <td class="num">{{ formatMoney(item.principal) }}</td>
+                <td class="num">
+                  {{ formatMoney(Number(item.principal) + (item.moved ?? 0)) }}
+                  <span v-if="item.moved" class="block text-xs text-muted-foreground">moved to No. {{ item.moved_to }}</span>
+                </td>
                 <td class="num">{{ formatMoney(item.interest) }}</td>
                 <td class="num">{{ formatMoney(item.fees) }}</td>
                 <td class="num">{{ formatMoney(item.total) }}</td>

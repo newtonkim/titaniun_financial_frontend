@@ -855,7 +855,12 @@ onBeforeUnmount(() => {
                         <tr v-for="item in loan.installments" :key="item.id">
                           <td>{{ item.period }}</td>
                           <td>{{ formatDate(item.due_date) }}</td>
-                          <td class="num">{{ formatMoney(item.principal) }}</td>
+                          <td class="num">
+                            {{ formatMoney(Number(item.principal) + Number(item.moved_principal ?? 0)) }}
+                            <span v-if="Number(item.moved_principal)" class="block text-xs text-muted-foreground"
+                              >moved to No. {{ item.moved_to_period }}</span
+                            >
+                          </td>
                           <td class="num">{{ formatMoney(item.interest) }}</td>
                           <td class="num">{{ formatMoney(item.fees) }}</td>
                           <td class="num">

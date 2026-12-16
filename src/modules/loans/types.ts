@@ -451,6 +451,9 @@ export interface LoanInstallment {
   interest: Money
   principal_paid: Money
   interest_paid: Money
+  /** Principal a restructure moved off this instalment, and the instalment it went to. */
+  moved_principal?: Money | null
+  moved_to_period?: number | null
 }
 export interface LoanEligibility {
   eligible: boolean

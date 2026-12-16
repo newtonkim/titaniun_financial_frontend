@@ -23,6 +23,8 @@ test('the unpaid principal moves off the old instalments into one new instalment
     [2, '2026-12-30', 0, 173300],
     [3, '2027-01-30', 1650000, 1815000],
   ])
+  // Instalment 2's principal is still shown, marked as moved to the new instalment 3.
+  assert.deepEqual([schedule[1].moved, schedule[1].moved_to, schedule[0].moved], [1650000, 3, 0])
   // The loan's 2,000,000 principal is counted once across the schedule.
   assert.equal(schedule.reduce((sum, item) => sum + Number(item.principal), 0), 2000000)
 })

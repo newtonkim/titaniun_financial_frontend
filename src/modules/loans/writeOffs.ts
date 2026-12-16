@@ -35,7 +35,8 @@ export interface LoanWriteOffStatement {
     journal_entry_id: number | null
     written_off_by: string | null
   } | null
-  schedule: { period: number; due_date: ISODate; principal: Money; principal_paid: Money; interest: Money; fees: Money; total: Money; remaining: Money }[]
+  /** `moved_principal` is principal an earlier restructure moved off the instalment to `moved_to_period`. */
+  schedule: { period: number; due_date: ISODate; principal: Money; principal_paid: Money; interest: Money; fees: Money; total: Money; remaining: Money; moved_principal?: Money | null; moved_to_period?: number | null }[]
   letterhead: Letterhead
 }
 
