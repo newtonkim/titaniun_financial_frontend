@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { Download } from 'lucide-vue-next'
 import { ApiError } from '@/core/api/http'
 import AppDrawer from '@/core/components/AppDrawer.vue'
+import { Button } from '@/core/components/ui/button'
 import { formatDate, formatMoney } from '@/core/utils/format'
 import { rateLabel } from '../invoices'
 import { restructureSchedule } from '../restructureSchedule'
@@ -22,6 +24,7 @@ const statement = ref<LoanWriteOffStatement | null>(null)
 const loading = ref(false)
 const saving = ref(false)
 const message = ref('')
+const downloading = ref(false)
 const errors = ref<Record<string, string[]>>({})
 const confirmed = ref(false)
 const form = reactive({ principal_fees: '', restructured_on: today(), reason: '' })
@@ -46,6 +49,20 @@ watch(open, async (isOpen) => {
     loading.value = false
   }
 })
+
+/** The PDF library loads only when someone downloads the schedule. */
+async function downloadSchedule(): Promise<void> {
+  if (!statement.value) return
+  downloading.value = true
+  try {
+    const { downloadRestructureSchedule } = await import('../restructureSchedulePdf')
+    downloadRestructureSchedule(statement.value, schedule.value, form.restructured_on)
+  } catch {
+    message.value = 'Could not download the repayment schedule.'
+  } finally {
+    downloading.value = false
+  }
+}
 
 async function restructure(): Promise<void> {
   if (props.loanId === null) return
@@ -137,7 +154,12 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
       </section>
 
       <section>
-        <h3>Repayment schedule</h3>
+        <div class="mb-1.5 flex items-center justify-between gap-3">
+          <h3 class="!mb-0">Repayment schedule</h3>
+          <Button type="button" variant="outline" size="xs" :disabled="downloading" @click="downloadSchedule">
+            <Download /> {{ downloading ? 'Downloading…' : 'Download' }}
+          </Button>
+        </div>
         <div class="overflow-x-auto">
           <table class="schedule">
             <thead>
