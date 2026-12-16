@@ -2,57 +2,54 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { restructureSchedule } from './restructureSchedule.ts'
 
-const row = (period, due_date, principal, principal_paid, interest, fees, remaining) => ({
-  period, due_date, principal, principal_paid, interest, fees, total: String(Number(principal) + Number(interest) + Number(fees)), remaining,
+const row = (period, due_date, [principal, principal_paid], [interest, interest_paid], [fees, fees_paid], rolled = {}) => ({
+  period, due_date, principal, principal_paid, interest, interest_paid, fees, fees_paid, ...rolled,
+})
+const view = (schedule) => schedule.map((item) => [item.period, item.due_date, item.principal, item.interest, item.fees, item.paid, item.still_owed, item.rolled_to])
+
+test('the whole outstanding balance rolls into the new instalment as its principal', () => {
+  // 2,000,000 at 10% a month: 97,500 paid of the 200,000 interest, the 3,500 fees unpaid.
+  const statement = {
+    loan: { principal: '2000000.00' },
+    owed: { principal: '2000000.00', principal_interest: '200000.00', balance: '2106000.00', balance_interest: '210600.00' },
+    schedule: [row(1, '2026-12-03', ['2000000.00', '0.00'], ['200000.00', '97500.00'], ['3500.00', '0.00'])],
+  }
+
+  assert.deepEqual(view(restructureSchedule(statement, 0, '2026-12-16')), [
+    [1, '2026-12-03', 2000000, 200000, 3500, 97500, 2106000, 2],
+    [2, '2027-01-03', 2106000, 210600, 0, 0, 2316600, null],
+  ])
 })
 
-test('the unpaid principal moves off the old instalments into one new instalment, not onto both', () => {
+test('still owed runs on from what was lent, so each instalment shows how it came about', () => {
   const statement = {
-    owed: { principal: '1650000.00', principal_interest: '165000.00' },
+    loan: { principal: '2000000.00' },
+    owed: { principal: '1650000.00', principal_interest: '165000.00', balance: '1823300.00', balance_interest: '182330.00' },
     schedule: [
-      row(1, '2026-11-30', '350000.00', '350000.00', '200000.00', '2000.00', '0.00'),
-      row(2, '2026-12-30', '1650000.00', '0.00', '165000.00', '8300.00', '1823300.00'),
+      row(1, '2026-11-30', ['350000.00', '350000.00'], ['200000.00', '200000.00'], ['2000.00', '2000.00']),
+      row(2, '2026-12-30', ['1650000.00', '0.00'], ['165000.00', '0.00'], ['8300.00', '0.00']),
     ],
   }
 
-  const schedule = restructureSchedule(statement, 0, '2026-12-09')
-
-  assert.equal(schedule.length, 3)
-  assert.deepEqual(schedule.map((item) => [item.period, item.due_date, Number(item.principal), Number(item.remaining)]), [
-    [1, '2026-11-30', 350000, 0],
-    [2, '2026-12-30', 0, 173300],
-    [3, '2027-01-30', 1650000, 1815000],
-  ])
-  // Instalment 2's principal is still shown, marked as moved to the new instalment 3.
-  assert.deepEqual([schedule[1].moved, schedule[1].moved_to, schedule[0].moved], [1650000, 3, 0])
-  // The loan's 2,000,000 principal is counted once across the schedule.
-  assert.equal(schedule.reduce((sum, item) => sum + Number(item.principal), 0), 2000000)
-})
-
-test('a partly paid instalment keeps the principal already paid', () => {
-  const statement = {
-    owed: { principal: '600000.00', principal_interest: '60000.00' },
-    schedule: [row(1, '2027-01-31', '1000000.00', '400000.00', '100000.00', '0.00', '600000.00')],
-  }
-
-  const schedule = restructureSchedule(statement, '5000', '2027-02-10')
-
-  assert.deepEqual(schedule.map((item) => [item.due_date, Number(item.principal), Number(item.total), Number(item.remaining)]), [
-    ['2027-01-31', 400000, 500000, 0],
-    ['2027-02-28', 600000, 665000, 665000],
+  assert.deepEqual(view(restructureSchedule(statement, '5000', '2027-01-10')), [
+    [1, '2026-11-30', 350000, 200000, 2000, 552000, 1650000, null],
+    [2, '2026-12-30', 1650000, 165000, 8300, 0, 1823300, 3],
+    [3, '2027-01-30', 1823300, 182330, 5000, 0, 2010630, null],
   ])
 })
 
-test('the new instalment charges interest on the whole outstanding balance', () => {
+test('an instalment an earlier restructure rolled on shows what it was and where it went', () => {
   const statement = {
-    owed: { principal: '2000000.00', principal_interest: '200000.00', balance: '2106000.00', balance_interest: '210600.00' },
-    schedule: [row(1, '2026-12-03', '2000000.00', '0.00', '200000.00', '3500.00', '2106000.00')],
+    loan: { principal: '2000000.00' },
+    owed: { principal: '2106000.00', principal_interest: '210600.00', balance: '2316600.00', balance_interest: '231660.00' },
+    schedule: [
+      row(1, '2026-12-03', ['0.00', '0.00'], ['97500.00', '97500.00'], ['0.00', '0.00'], { rolled_principal: '2000000.00', rolled_interest: '102500.00', rolled_fees: '3500.00', rolled_into_period: 2 }),
+      row(2, '2027-01-03', ['2106000.00', '0.00'], ['210600.00', '0.00'], ['0.00', '0.00']),
+    ],
   }
 
-  const schedule = restructureSchedule(statement, 0, '2026-12-16')
-
-  assert.deepEqual(schedule.map((item) => [item.due_date, Number(item.principal), Number(item.interest), Number(item.remaining)]), [
-    ['2026-12-03', 0, 200000, 106000],
-    ['2027-01-03', 2000000, 210600, 2210600],
+  assert.deepEqual(view(restructureSchedule(statement, 0, '2027-01-20')).slice(0, 2), [
+    [1, '2026-12-03', 2000000, 200000, 3500, 97500, 2106000, 2],
+    [2, '2027-01-03', 2106000, 210600, 0, 0, 2316600, 3],
   ])
 })

@@ -856,13 +856,13 @@ onBeforeUnmount(() => {
                           <td>{{ item.period }}</td>
                           <td>{{ formatDate(item.due_date) }}</td>
                           <td class="num">
-                            {{ formatMoney(Number(item.principal) + Number(item.moved_principal ?? 0)) }}
-                            <span v-if="Number(item.moved_principal)" class="block text-xs text-muted-foreground"
-                              >moved to No. {{ item.moved_to_period }}</span
+                            {{ formatMoney(Number(item.principal) + Number(item.rolled_principal ?? 0)) }}
+                            <span v-if="item.rolled_into_period" class="block text-xs text-muted-foreground"
+                              >rolled into No. {{ item.rolled_into_period }}</span
                             >
                           </td>
-                          <td class="num">{{ formatMoney(item.interest) }}</td>
-                          <td class="num">{{ formatMoney(item.fees) }}</td>
+                          <td class="num">{{ formatMoney(Number(item.interest) + Number(item.rolled_interest ?? 0)) }}</td>
+                          <td class="num">{{ formatMoney(Number(item.fees) + Number(item.rolled_fees ?? 0)) }}</td>
                           <td class="num">
                             {{
                               formatMoney(
@@ -886,7 +886,9 @@ onBeforeUnmount(() => {
                           </td>
                           <td>
                             {{
-                              Number(item.principal) + Number(item.interest) + Number(item.fees ?? 0) <=
+                              item.rolled_into_period
+                                ? `Rolled into No. ${item.rolled_into_period}`
+                                : Number(item.principal) + Number(item.interest) + Number(item.fees ?? 0) <=
                               Number(item.principal_paid) +
                                 Number(item.interest_paid) +
                                 Number(item.fees_paid ?? 0) +

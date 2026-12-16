@@ -9,6 +9,8 @@ export interface LoanWriteOffStatement {
     loan_number: string
     status: string
     principal: Money
+    /** Penalties earlier restructures turned into principal; absent on a recorded write-off. */
+    penalties_capitalised?: Money
     interest_rate: Money
     interest_period: string | null
     disbursed_at: ISODate | null
@@ -35,8 +37,23 @@ export interface LoanWriteOffStatement {
     journal_entry_id: number | null
     written_off_by: string | null
   } | null
-  /** `moved_principal` is principal an earlier restructure moved off the instalment to `moved_to_period`. */
-  schedule: { period: number; due_date: ISODate; principal: Money; principal_paid: Money; interest: Money; fees: Money; total: Money; remaining: Money; moved_principal?: Money | null; moved_to_period?: number | null }[]
+  /** `rolled_*` is what an earlier restructure rolled off the instalment into instalment `rolled_into_period`. */
+  schedule: {
+    period: number
+    due_date: ISODate
+    principal: Money
+    principal_paid: Money
+    interest: Money
+    interest_paid?: Money
+    fees: Money
+    fees_paid?: Money
+    total: Money
+    remaining: Money
+    rolled_principal?: Money | null
+    rolled_interest?: Money | null
+    rolled_fees?: Money | null
+    rolled_into_period?: number | null
+  }[]
   letterhead: Letterhead
 }
 
