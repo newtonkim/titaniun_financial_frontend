@@ -9,9 +9,9 @@ import { loanRestructuresApi, loanWriteOffsApi, type LoanWriteOffStatement } fro
 
 /**
  * Restructure a disbursed loan: the statement of what is still owed, laid out like the repayment
- * invoice, ending with the instalment the principal still owed moves into, with a month's interest
- * on the whole outstanding balance and the fees and charges outstanding on the principal entered by
- * hand. The loan keeps its number and stays open.
+ * invoice, ending with the instalment the outstanding balance rolls into as its principal, with a
+ * month's interest on it and the fees and charges outstanding on the principal entered by hand. The
+ * unpaid interest and fees are capitalised. The loan keeps its number and stays open.
  */
 const props = defineProps<{ loanId: number | null }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -28,7 +28,7 @@ const form = reactive({ principal_fees: '', restructured_on: today(), reason: ''
 
 const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
 const schedule = computed(() => (statement.value ? restructureSchedule(statement.value, principalFees.value, form.restructured_on) : []))
-const carried = computed(() => Number(schedule.value.at(-1)?.total ?? 0))
+const carried = computed(() => schedule.value.at(-1)?.still_owed ?? 0)
 
 watch(open, async (isOpen) => {
   if (!isOpen || props.loanId === null) return
@@ -141,7 +141,7 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
         <div class="overflow-x-auto">
           <table class="schedule">
             <thead>
-              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Instalment</th><th class="num">Still owed</th></tr>
+              <tr><th>No.</th><th>Due date</th><th class="num">Principal</th><th class="num">Interest</th><th class="num">Fees</th><th class="num">Amount paid</th><th class="num">Still owed</th></tr>
             </thead>
             <tbody>
               <tr v-for="item in schedule" :key="item.period">
@@ -150,11 +150,8 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
                 <td class="num">{{ formatMoney(item.principal) }}</td>
                 <td class="num">{{ formatMoney(item.interest) }}</td>
                 <td class="num">{{ formatMoney(item.fees) }}</td>
-                <td class="num">{{ formatMoney(item.total) }}</td>
-                <td class="num">
-                  <template v-if="Number(item.remaining)">{{ formatMoney(item.remaining) }}</template>
-                  <span v-else class="font-semibold text-emerald-700">Paid</span>
-                </td>
+                <td class="num">{{ formatMoney(item.paid) }}</td>
+                <td class="num">{{ formatMoney(item.still_owed) }}</td>
               </tr>
             </tbody>
           </table>

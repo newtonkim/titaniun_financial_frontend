@@ -451,6 +451,11 @@ export interface LoanInstallment {
   interest: Money
   principal_paid: Money
   interest_paid: Money
+  /** What a restructure rolled off this instalment into instalment `rolled_into_period`. */
+  rolled_principal?: Money | null
+  rolled_interest?: Money | null
+  rolled_fees?: Money | null
+  rolled_into_period?: number | null
 }
 export interface LoanEligibility {
   eligible: boolean
