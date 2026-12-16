@@ -32,6 +32,9 @@ const form = reactive({ principal_fees: '', restructured_on: today(), reason: ''
 const principalFees = computed(() => Math.max(Number(form.principal_fees) || 0, 0))
 const schedule = computed(() => (statement.value ? restructureSchedule(statement.value, principalFees.value, form.restructured_on) : []))
 const carried = computed(() => schedule.value.at(-1)?.still_owed ?? 0)
+// A loan is restructured once its last instalment falls due, so months don't stack up before then.
+const lastDue = computed(() => statement.value?.schedule.at(-1)?.due_date ?? null)
+const notDueYet = computed(() => lastDue.value !== null && form.restructured_on < lastDue.value.slice(0, 10))
 
 watch(open, async (isOpen) => {
   if (!isOpen || props.loanId === null) return
@@ -91,12 +94,15 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
     description="Move the principal still owed into one more instalment, due a month after the last one. The loan keeps its number."
     width="w-full sm:max-w-[860px]"
     :loading="saving"
-    :save-disabled="loading || !statement || !confirmed"
+    :save-disabled="loading || !statement || !confirmed || notDueYet"
     save-button-text="Restructure"
     save-loading-text="Restructuring..."
     @save="restructure"
   >
     <p v-if="message" role="alert" class="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{{ message }}</p>
+    <p v-if="notDueYet && lastDue" role="status" class="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+      This loan can be restructured from {{ formatDate(lastDue) }}, when its last instalment falls due.
+    </p>
     <p v-if="loading" role="status" class="text-sm text-muted-foreground">Loading the loan…</p>
 
     <div v-if="statement" class="restructure flex flex-col gap-5 text-sm">
