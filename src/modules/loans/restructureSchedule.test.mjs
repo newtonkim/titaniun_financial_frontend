@@ -40,3 +40,17 @@ test('a partly paid instalment keeps the principal already paid', () => {
     ['2027-02-28', 600000, 665000, 665000],
   ])
 })
+
+test('the new instalment charges interest on the whole outstanding balance', () => {
+  const statement = {
+    owed: { principal: '2000000.00', principal_interest: '200000.00', balance: '2106000.00', balance_interest: '210600.00' },
+    schedule: [row(1, '2026-12-03', '2000000.00', '0.00', '200000.00', '3500.00', '2106000.00')],
+  }
+
+  const schedule = restructureSchedule(statement, 0, '2026-12-16')
+
+  assert.deepEqual(schedule.map((item) => [item.due_date, Number(item.principal), Number(item.interest), Number(item.remaining)]), [
+    ['2026-12-03', 0, 200000, 106000],
+    ['2027-01-03', 2000000, 210600, 2210600],
+  ])
+})
