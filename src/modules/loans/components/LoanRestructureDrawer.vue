@@ -141,6 +141,13 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
             <tr><td>Outstanding balance (UGX)</td><td class="num"><b>{{ formatMoney(statement.owed.balance) }}</b></td></tr>
             <tr><td>Principal loan amount (UGX)</td><td class="num">{{ formatMoney(statement.loan.principal) }}</td></tr>
             <tr><td>Interest rate</td><td class="num">{{ rateLabel(statement.loan.interest_rate, statement.loan.interest_period) }}</td></tr>
+            <tr v-if="statement.owed.balance_class">
+              <td>Moves to class</td>
+              <td class="num">
+                <b>{{ statement.owed.balance_class.name }}</b> ·
+                {{ Number(statement.owed.balance_class.interest_rate).toFixed(2) }}% {{ statement.owed.balance_class.interest_period === 'per_month' ? 'per month' : 'per year' }}
+              </td>
+            </tr>
             <tr><td>Principal outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal) }}</td></tr>
             <tr><td>Interest outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.interest) }}</td></tr>
             <tr><td>Fees and charges outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.fees) }}</td></tr>
