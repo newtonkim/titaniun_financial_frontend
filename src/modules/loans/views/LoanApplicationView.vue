@@ -78,9 +78,46 @@ const historyLoading = ref(false)
 const historyError = ref('')
 const historyMore = ref(false)
 let historySequence = 0
+/** KYC fields a returning client's last application carries into this one; the declaration is signed afresh. */
+const KYC_FIELDS = [
+  'applicant_type',
+  'display_name',
+  'national_id',
+  'date_of_birth',
+  'employer',
+  'occupation',
+  'address',
+  'district',
+  'phone',
+  'email',
+  'business_registration_number',
+  'business_activity',
+  'signatory_name',
+  'signatory_title',
+  'signatory_national_id',
+] as const satisfies readonly (keyof LoanApplicationData)[]
+const kycSource = ref<Loan | null>(null)
+const updatingKyc = ref(false)
+/**
+ * Fill this application from the client's latest earlier one, so their KYC is not captured again. The member's
+ * profile, filled in first, holds their current details; the earlier application fills only what it leaves blank.
+ */
+function useEarlierKyc(loans: Loan[]): void {
+  if (editingId.value) return
+  const source = [...loans].sort((a, b) => b.id - a.id).find((loan) => loan.application_data?.display_name)
+  const earlier = source?.application_data
+  if (!source || !earlier) return
+  for (const key of KYC_FIELDS) {
+    const value = earlier[key]
+    if (value && !form.application_data[key]) Object.assign(form.application_data, { [key]: value })
+  }
+  kycSource.value = source
+}
 watch([() => member.value?.id, continuing], async ([memberId, isContinuing]) => {
   const current = ++historySequence
   previousLoans.value = []
+  kycSource.value = null
+  updatingKyc.value = false
   historyError.value = ''
   historyMore.value = false
   historyLoading.value = false
@@ -91,6 +128,7 @@ watch([() => member.value?.id, continuing], async ([memberId, isContinuing]) => 
     if (current !== historySequence) return
     previousLoans.value = result.data.filter((item) => item.id !== editingId.value)
     historyMore.value = Boolean(result.links?.next)
+    useEarlierKyc(previousLoans.value)
   } catch (failure) {
     if (current === historySequence)
       historyError.value = failure instanceof Error ? failure.message : 'Loan history could not be loaded.'
@@ -210,20 +248,21 @@ watch(stage, async () => {
   await nextTick()
   formHeading.value?.focus()
 })
+const applicantComplete = computed(
+  () =>
+    !!member.value &&
+    !!form.application_data.display_name &&
+    !!form.application_data.address &&
+    !!form.application_data.district &&
+    !!form.application_data.phone &&
+    !textFields.value.some((field) => field.key !== 'employer' && !String(applicant.value[field.key] ?? '').trim()) &&
+    (business.value || !!form.application_data.date_of_birth),
+)
+// A returning client's KYC on file shows as a summary; staff open the fields only to update it.
+const showKycSummary = computed(() => continuing.value && !!kycSource.value && !updatingKyc.value && applicantComplete.value)
 function next() {
   localError.value = ''
-  if (
-    stage.value === 0 &&
-    (!member.value ||
-      !form.application_data.display_name ||
-      !form.application_data.address ||
-      !form.application_data.district ||
-      !form.application_data.phone ||
-      textFields.value.some(
-        (field) => field.key !== 'employer' && !String(applicant.value[field.key] ?? '').trim(),
-      ) ||
-      (!business.value && !form.application_data.date_of_birth))
-  )
+  if (stage.value === 0 && !applicantComplete.value)
     localError.value = 'Select an active client and complete their identity and contact details.'
   if (
     stage.value === 1 &&
@@ -502,7 +541,35 @@ onMounted(async () => {
                     </template>
                   </div>
                 </div>
-                <div class="application-segmented" aria-label="Applicant type">
+                <div v-if="showKycSummary && kycSource" class="application-info" aria-live="polite">
+                  <ShieldCheck :size="18" />
+                  <div>
+                    <strong>KYC on file from {{ kycSource.loan_number }}</strong>
+                    <p>
+                      {{ form.application_data.display_name }} ·
+                      {{
+                        business
+                          ? form.application_data.business_registration_number
+                          : `NIN ${form.application_data.national_id}`
+                      }}
+                      · {{ form.application_data.phone }}
+                    </p>
+                    <p>
+                      {{ form.application_data.address }}, {{ form.application_data.district }}
+                      <template v-if="form.application_data.occupation">
+                        · {{ form.application_data.occupation }}</template
+                      >
+                    </p>
+                    <p>
+                      Their verified identity documents carry over. Add the guarantors, collateral and this loan's
+                      signed documents; upload new KYC documents only if something has changed.
+                    </p>
+                    <button class="loan-button loan-button--outline" type="button" @click="updatingKyc = true">
+                      Update details
+                    </button>
+                  </div>
+                </div>
+                <div v-if="!showKycSummary" class="application-segmented" aria-label="Applicant type">
                   <button
                     type="button"
                     :aria-pressed="!business"
@@ -519,7 +586,7 @@ onMounted(async () => {
                     Business / company
                   </button>
                 </div>
-                <div class="loan-fields">
+                <div v-if="!showKycSummary" class="loan-fields">
                   <label v-for="field in textFields" :key="field.key" :for="`app-${field.key}`"
                     >{{ field.label
                     }}<input
