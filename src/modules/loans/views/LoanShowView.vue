@@ -857,9 +857,6 @@ onBeforeUnmount(() => {
                           <td>{{ formatDate(item.due_date) }}</td>
                           <td class="num">
                             {{ formatMoney(Number(item.principal) + Number(item.rolled_principal ?? 0)) }}
-                            <span v-if="item.rolled_into_period" class="block text-xs text-muted-foreground"
-                              >rolled into No. {{ item.rolled_into_period }}</span
-                            >
                           </td>
                           <td class="num">{{ formatMoney(Number(item.interest) + Number(item.rolled_interest ?? 0)) }}</td>
                           <td class="num">{{ formatMoney(Number(item.fees) + Number(item.rolled_fees ?? 0)) }}</td>
