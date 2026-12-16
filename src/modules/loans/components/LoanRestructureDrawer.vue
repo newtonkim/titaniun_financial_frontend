@@ -9,8 +9,9 @@ import { loanRestructuresApi, loanWriteOffsApi, type LoanWriteOffStatement } fro
 
 /**
  * Restructure a disbursed loan: the statement of what is still owed, laid out like the repayment
- * invoice, ending with the instalment the principal still owed moves into, with the fees and
- * charges outstanding on the principal entered by hand. The loan keeps its number and stays open.
+ * invoice, ending with the instalment the principal still owed moves into, with a month's interest
+ * on the whole outstanding balance and the fees and charges outstanding on the principal entered by
+ * hand. The loan keeps its number and stays open.
  */
 const props = defineProps<{ loanId: number | null }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -114,12 +115,14 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
         <h3>Loan details</h3>
         <table>
           <tbody>
+            <tr><td>Outstanding balance (UGX)</td><td class="num"><b>{{ formatMoney(statement.owed.balance) }}</b></td></tr>
             <tr><td>Principal loan amount (UGX)</td><td class="num">{{ formatMoney(statement.loan.principal) }}</td></tr>
             <tr><td>Interest rate</td><td class="num">{{ rateLabel(statement.loan.interest_rate, statement.loan.interest_period) }}</td></tr>
             <tr><td>Principal outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal) }}</td></tr>
             <tr><td>Interest outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.interest) }}</td></tr>
-            <tr><td>Interest on outstanding principal (UGX)</td><td class="num">{{ formatMoney(statement.owed.principal_interest) }}</td></tr>
             <tr><td>Fees and charges outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.fees) }}</td></tr>
+            <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
+            <tr><td>Interest on outstanding balances (UGX)</td><td class="num">{{ formatMoney(statement.owed.balance_interest) }}</td></tr>
             <tr>
               <td><label for="restructure-principal-fees">Fee &amp; Charges outstanding on principal (UGX)</label></td>
               <td class="num">
@@ -127,7 +130,6 @@ const field = 'w-full rounded-md border border-border bg-background px-2.5 py-1.
                 <span v-if="errors.principal_fees" class="mt-1 block text-xs text-destructive">{{ errors.principal_fees[0] }}</span>
               </td>
             </tr>
-            <tr v-if="Number(statement.owed.penalties)"><td>Penalties outstanding (UGX)</td><td class="num">{{ formatMoney(statement.owed.penalties) }}</td></tr>
             <tr><td>Total carried forward (UGX)</td><td class="num"><b>{{ formatMoney(carried) }}</b></td></tr>
             <tr><td>New maturity date</td><td class="num"><b>{{ formatDate(schedule.at(-1)?.due_date ?? statement.loan.maturity_date) }}</b></td></tr>
           </tbody>

@@ -15,8 +15,8 @@ function nextMonth(date: ISODate): ISODate {
 /**
  * The repayment schedule as a restructure shows it: the loan's instalments with their unpaid principal
  * taken off, as the restructure does, then one more carrying what is still owed, due a month after the
- * last instalment. It holds the principal outstanding, the interest on that principal and the fees and
- * charges on the principal entered by hand. Unpaid interest and fees stay where they were.
+ * last instalment. It holds the principal outstanding, one period's interest on the outstanding balance and
+ * the fees and charges on the principal entered by hand. Unpaid interest and fees stay where they were.
  */
 export function restructureSchedule(statement: LoanWriteOffStatement, principalFees: Money | number, writtenOffOn: ISODate): WriteOffScheduleRow[] {
   const rows: WriteOffScheduleRow[] = statement.schedule.map((row) => {
@@ -25,7 +25,7 @@ export function restructureSchedule(statement: LoanWriteOffStatement, principalF
   })
   const last = rows.at(-1)
   const principal = Number(statement.owed.principal)
-  const interest = Number(statement.owed.principal_interest)
+  const interest = Number(statement.owed.balance_interest ?? statement.owed.principal_interest)
   const fees = Math.max(Number(principalFees) || 0, 0)
   const total = principal + interest + fees
   rows.push({ period: (last?.period ?? 0) + 1, due_date: nextMonth(last?.due_date ?? writtenOffOn), principal, interest, fees, total, remaining: total })
