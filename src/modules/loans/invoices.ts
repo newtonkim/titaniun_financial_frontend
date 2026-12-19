@@ -31,7 +31,7 @@ export interface LoanInvoice {
     member_number: string | null
     phone: string | null
   }
-  schedule?: { period: number; due_date: ISODate; principal: Money; interest: Money; fees: Money; total: Money; remaining: Money }[]
+  schedule?: { period: number; due_date: ISODate; principal: Money; interest: Money; fees: Money; total: Money; remaining: Money; rolled_into_period?: number | null }[]
   letterhead?: Letterhead
   created_at: ISODateTime | null
 }
@@ -71,7 +71,7 @@ export function printLoadedLoanInvoice(invoice: LoanInvoice): void {
   if (!letterhead) return
   const loan = invoice.loan
   const row = (label: string, value: string) => `<tr><td>${escape(label)}</td><td class="num">${value}</td></tr>`
-  const schedule = (invoice.schedule ?? []).map((item) => `<tr><td>${item.period}</td><td>${escape(formatDate(item.due_date))}</td><td class="num">${escape(formatMoney(item.principal))}</td><td class="num">${escape(formatMoney(item.interest))}</td><td class="num">${escape(formatMoney(item.fees))}</td><td class="num">${escape(formatMoney(item.total))}</td><td class="num">${Number(item.remaining) ? escape(formatMoney(item.remaining)) : '<span class="paid">Paid</span>'}</td></tr>`).join('')
+  const schedule = (invoice.schedule ?? []).map((item) => `<tr><td>${item.period}</td><td>${escape(formatDate(item.due_date))}</td><td class="num">${escape(formatMoney(item.principal))}</td><td class="num">${escape(formatMoney(item.interest))}</td><td class="num">${escape(formatMoney(item.fees))}</td><td class="num">${escape(formatMoney(item.total))}</td><td class="num">${Number(item.remaining) ? escape(formatMoney(item.remaining)) : item.rolled_into_period ? `Rolled into No. ${item.rolled_into_period}` : '<span class="paid">Paid</span>'}</td></tr>`).join('')
   const body = `${letterheadHtml(letterhead)}
     <h2>LOAN REPAYMENT INVOICE</h2>
     <table class="meta"><tr><td>Invoice No.: <b>${escape(invoiceNumber(invoice.number))}</b></td><td>Date: <b>${escape(formatDate(invoice.issued_on))}</b></td></tr>
@@ -93,11 +93,12 @@ export function printLoadedLoanInvoice(invoice: LoanInvoice): void {
 /** Print a loan statement: the loan's terms, its schedule with what is paid, and every repayment. */
 export function printLoanStatement(loan: Loan, repayments: LoanRepayment[], letterhead: Letterhead): void {
   const installments = loan.installments ?? []
+  const scheduled = (item: (typeof installments)[number]) => Number(item.principal) + Number(item.rolled_principal ?? 0) + Number(item.interest) + Number(item.rolled_interest ?? 0) + Number(item.fees ?? 0) + Number(item.rolled_fees ?? 0)
   const owed = (item: (typeof installments)[number]) => Number(item.principal) + Number(item.interest) + Number(item.fees ?? 0) - Number(item.principal_paid) - Number(item.interest_paid) - Number(item.fees_paid ?? 0)
   const outstanding = installments.reduce((sum, item) => sum + owed(item), 0)
   const today = new Date().toISOString().slice(0, 10)
   const arrears = installments.filter((item) => item.due_date.slice(0, 10) < today).reduce((sum, item) => sum + owed(item), 0)
-  const schedule = installments.map((item) => `<tr><td>${item.period}</td><td>${escape(formatDate(item.due_date))}</td><td class="num">${escape(formatMoney(Number(item.principal) + Number(item.interest) + Number(item.fees ?? 0)))}</td><td class="num">${escape(formatMoney(Number(item.principal_paid) + Number(item.interest_paid) + Number(item.fees_paid ?? 0)))}</td><td class="num">${owed(item) > 0 ? escape(formatMoney(owed(item))) : '<span class="paid">Paid</span>'}</td></tr>`).join('')
+  const schedule = installments.map((item) => `<tr><td>${item.period}</td><td>${escape(formatDate(item.due_date))}</td><td class="num">${escape(formatMoney(scheduled(item)))}</td><td class="num">${escape(formatMoney(Number(item.principal_paid) + Number(item.interest_paid) + Number(item.fees_paid ?? 0)))}</td><td class="num">${owed(item) > 0 ? escape(formatMoney(owed(item))) : item.rolled_into_period ? `Rolled into No. ${item.rolled_into_period}` : '<span class="paid">Paid</span>'}</td></tr>`).join('')
   const payments = repayments.map((item) => `<tr><td>${escape(formatDate(item.paid_at))}</td><td>${escape(item.receipt ? `No. ${String(item.receipt.number).padStart(6, '0')}` : (item.reference ?? ''))}</td><td class="num">${escape(formatMoney(item.amount))}</td><td class="num">${escape(formatMoney(item.principal_paid))}</td><td class="num">${escape(formatMoney(item.interest_paid))}</td></tr>`).join('')
   const body = `${letterheadHtml(letterhead)}
     <h2>LOAN STATEMENT</h2>
