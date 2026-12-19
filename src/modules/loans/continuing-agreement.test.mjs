@@ -9,6 +9,8 @@ import {
   continuingTemplateVersion,
   createContinuingAgreement,
   createRepaymentSchedule,
+  firstInstalmentExtras,
+  regularInstalment,
 } from './continuing-agreement.ts'
 
 const image = readFileSync(new URL('../../../public/continuing-client-loan-v1.png', import.meta.url))
@@ -118,4 +120,18 @@ test('the separate schedule supports multiple pages for a long loan term', () =>
   }
   const doc = createRepaymentSchedule(preview, 'Jane Applicant', 'LONG-TERM', true)
   assert.ok(doc.getNumberOfPages() > 1)
+})
+
+test('a one-off charge with the first instalment leaves the stated monthly instalment unchanged', () => {
+  const rows = snapshot.repayment_preview.schedule_preview.map((row) => ({ ...row, fees: 20 }))
+  rows[0] = { ...rows[0], fees: 120, installment: 3553.33 }
+  rows[1] = { ...rows[1], installment: 3453.33 }
+
+  assert.equal(firstInstalmentExtras(rows), 100)
+  assert.equal(regularInstalment(rows), 3453.33)
+  assert.equal(regularInstalment(snapshot.repayment_preview.schedule_preview), 3433.33)
+  assert.equal(firstInstalmentExtras(rows.slice(0, 1)), 0)
+
+  const schedule = createRepaymentSchedule({ total_repayment: 10460, schedule_preview: rows }, 'Jane Applicant', 'ONE-OFF')
+  assert.match(schedule.output(), /Installment 1 includes one-off charges of UGX 100.00\./)
 })
