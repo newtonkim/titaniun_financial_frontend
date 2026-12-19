@@ -97,6 +97,7 @@ const term = 'text-xs font-semibold text-muted-foreground'
                 <td class="px-5 py-2 text-right tabular-nums">{{ formatMoney(item.total) }}</td>
                 <td class="px-5 py-2 text-right tabular-nums">
                   <template v-if="Number(item.remaining)">{{ formatMoney(item.remaining) }}</template>
+                  <span v-else-if="item.rolled_into_period" class="text-muted-foreground">Rolled into No. {{ item.rolled_into_period }}</span>
                   <span v-else class="font-semibold text-emerald-700 dark:text-emerald-400">Paid</span>
                 </td>
               </tr>
