@@ -67,6 +67,21 @@ const date = (value: string) =>
     timeZone: 'UTC',
   })
 
+/**
+ * The one-off charges collected with the first instalment, on top of what every month carries: the
+ * first instalment's charges less the second's. Nothing when the loan runs a single month.
+ */
+export function firstInstalmentExtras(rows: LoanProductPreview['schedule_preview']): number {
+  const [first, second] = rows
+  if (!first || !second) return 0
+  return Math.max(Math.round((Number(first.fees ?? 0) - Number(second.fees ?? 0)) * 100) / 100, 0)
+}
+
+/** The monthly instalment the agreement states: the first one without its one-off charges. */
+export function regularInstalment(rows: LoanProductPreview['schedule_preview']): number {
+  return Math.round((Number(rows[0]?.installment ?? 0) - firstInstalmentExtras(rows)) * 100) / 100
+}
+
 /** The original letter-size page is reproduced at 288 dpi; only its empty fields receive text. */
 export function createContinuingAgreement(
   snapshot: LoanAgreementSnapshot,
@@ -104,7 +119,7 @@ export function createContinuingAgreement(
     doc.setFontSize(size)
     doc.text(value, x + 2, top + 8.5)
   }
-  const installment = preview.schedule_preview[0]!.installment
+  const installment = regularInstalment(preview.schedule_preview)
   put(date(snapshot.agreement_date), 89.42, 220.4, 203.5)
   put(snapshot.applicant.display_name, 72, 235, 220)
   put(amountInWords(snapshot.principal), 72, 249.6, 385)
@@ -154,8 +169,11 @@ export function createRepaymentSchedule(
   doc.text(heading, 14, 29)
   const startY = 35 + heading.length * 4
   doc.text(`Total repayment: UGX ${money(preview.total_repayment)}`, 14, startY)
+  const extras = firstInstalmentExtras(preview.schedule_preview)
+  if (extras > 0)
+    doc.text(`Installment 1 includes one-off charges of UGX ${money(extras)}.`, 14, startY + 5)
   autoTable(doc, {
-    startY: startY + 6,
+    startY: startY + (extras > 0 ? 11 : 6),
     head: [['Period', 'Due date', 'Principal', 'Interest', 'Charges', 'Installment', 'Balance']],
     body: preview.schedule_preview.map((row) => [
       row.period,
