@@ -30,7 +30,8 @@ import { loansApi } from '../api'
 import { useLoanApplication } from '../composables/useLoanApplication'
 import { applicationSteps } from '../application-policy'
 import applicationWording from '../application-guarantee.json'
-import { formatEnum, formatMoney, formatPercent } from '@/core/utils/format'
+import { formatDate, formatEnum, formatMoney, formatPercent } from '@/core/utils/format'
+import { firstRepaymentProblem, lastInstalmentDate } from '../firstRepayment'
 import type { Loan, LoanApplicationData, LoanChargeInput } from '../types'
 import '../loan-workflow.css'
 import '../loan-application.css'
@@ -69,6 +70,18 @@ const commissionShareHint = computed(() => {
     : `The ${chosen} ticked guarantors share the commission equally.`
 })
 const continuing = computed(() => form.application_type === 'continuing')
+/** Why the first repayment date doesn't fit the agreement date, checked as the backend does. */
+const firstRepaymentError = computed(() =>
+  continuing.value && form.agreement_date && form.first_repayment_date
+    ? firstRepaymentProblem(form.agreement_date, form.first_repayment_date, product.value?.grace_period ?? 0)
+    : null,
+)
+/** When the last instalment falls due, so a payoff date entered as the first repayment shows at once. */
+const lastInstalment = computed(() =>
+  continuing.value && form.first_repayment_date && Number(form.term) > 0
+    ? lastInstalmentDate(form.first_repayment_date, Number(form.term))
+    : null,
+)
 const applicationFormUrl = computed(
   () =>
     `${import.meta.env.BASE_URL}${continuing.value ? 'continuing-client-loan-v1.pdf' : 'loan-application-form-titanium.pdf'}`,
@@ -244,10 +257,11 @@ function next() {
     continuing.value &&
     (!form.agreement_date ||
       !form.first_repayment_date ||
-      form.first_repayment_date <= form.agreement_date ||
+      firstRepaymentError.value ||
       previewError.value)
   )
-    localError.value = previewError.value || 'Enter the agreement date and a later first repayment date.'
+    localError.value =
+      firstRepaymentError.value || previewError.value || 'Enter the agreement date and a later first repayment date.'
   if (
     stage.value === 3 &&
     (!form.application_data.declaration_accepted || !form.application_data.declaration_name.trim())
@@ -617,7 +631,12 @@ onMounted(async () => {
                         v-model="form.first_repayment_date"
                         type="date"
                         :min="form.agreement_date || undefined"
-                    /></label> </template
+                      /><small v-if="firstRepaymentError" class="application-date-error">{{ firstRepaymentError }}</small
+                      ><small v-else-if="lastInstalment"
+                        >Date of the first instalment. The last of {{ form.term }} falls due
+                        {{ formatDate(lastInstalment) }}.</small
+                      ></label
+                    > </template
                   ><label class="loan-span-all" for="app-purpose"
                     >Purpose of the loan<textarea id="app-purpose" v-model="form.purpose" rows="2" />
                   </label>
