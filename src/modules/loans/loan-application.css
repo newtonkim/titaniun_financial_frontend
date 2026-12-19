@@ -26,6 +26,7 @@
 .application-workspace .loan-fields { gap:21px 22px; }
 .application-workspace .loan-fields label { font-size:12px; font-weight:550; color:var(--loan-text); }
 .application-workspace .loan-fields small { display:block; margin-top:6px; color:var(--application-muted); font-size: 12px; font-weight:400; }
+.application-workspace .loan-fields small.application-date-error { color:light-dark(#8e1c26,#ffb9c2); }
 .application-workspace .loan-fields input, .application-workspace .loan-fields select { min-height:43px; border-radius:7px; background:light-dark(#fff,#20252c); }
 .application-divider { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:27px; margin:27px 0 17px; border-top:1px solid var(--loan-border); }
 .application-divider span { font-size: 12px; color:var(--application-muted); }
